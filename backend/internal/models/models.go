@@ -1,0 +1,241 @@
+package models
+
+import "time"
+
+type Category struct {
+	ID             int64     `json:"id"`
+	Name           string    `json:"name"`
+	NameEn         string    `json:"nameEn"`
+	Slug           string    `json:"slug"`
+	Description    string    `json:"description"`
+	DescriptionEn  string    `json:"descriptionEn"`
+	AccentColor    string    `json:"accentColor"`
+	SortOrder      int       `json:"sortOrder"`
+	GameCount      int       `json:"gameCount"`
+	PublishedCount int       `json:"publishedCount"`
+	CreatedAt      time.Time `json:"createdAt"`
+}
+
+type CategoryInput struct {
+	Name          string `json:"name"`
+	NameEn        string `json:"nameEn"`
+	Slug          string `json:"slug"`
+	Description   string `json:"description"`
+	DescriptionEn string `json:"descriptionEn"`
+	AccentColor   string `json:"accentColor"`
+	SortOrder     *int   `json:"sortOrder"`
+}
+
+type Game struct {
+	ID               int64      `json:"id"`
+	Title            string     `json:"title"`
+	TitleEn          string     `json:"titleEn"`
+	Slug             string     `json:"slug"`
+	Tagline          string     `json:"tagline"`
+	TaglineEn        string     `json:"taglineEn"`
+	Description      string     `json:"description"`
+	DescriptionEn    string     `json:"descriptionEn"`
+	ControlsHint     string     `json:"controlsHint"`
+	ControlsHintEn   string     `json:"controlsHintEn"`
+	Developer        string     `json:"developer"`
+	Version          string     `json:"version"`
+	CategoryID       *int64     `json:"categoryId"`
+	CategoryName     *string    `json:"categoryName"`
+	CategoryNameEn   *string    `json:"categoryNameEn"`
+	CategorySlug     *string    `json:"categorySlug"`
+	CategoryAccent   *string    `json:"categoryAccent"`
+	Tags             []string   `json:"tags"`
+	TagsEn           []string   `json:"tagsEn"`
+	CoverURL         string     `json:"coverUrl"`
+	SourceType       string     `json:"sourceType"` // hosted | external
+	Provider         string     `json:"provider"`   // local | external | gamedistribution
+	ExternalID       string     `json:"externalId"`
+	PlayURL          string     `json:"playUrl"`
+	SandboxURL       string     `json:"sandboxUrl"` // Resolved isolated origin URL for iframe
+	BundleDir        *string    `json:"bundleDir"`
+	AspectRatio      string     `json:"aspectRatio"`
+	InputModes       []string   `json:"inputModes"`     // keyboard, mouse, touch, gamepad
+	MobileFriendly   bool       `json:"mobileFriendly"` // P0 mobile filter
+	Orientation      string     `json:"orientation"`    // landscape | portrait | any
+	Status           string     `json:"status"`         // draft | published | archived
+	Featured         bool       `json:"featured"`
+	SortOrder        int        `json:"sortOrder"`
+	PlayCount        int64      `json:"playCount"`
+	RatingAvg        float64    `json:"ratingAvg"`
+	RatingCount      int64      `json:"ratingCount"`
+	HealthStatus     string     `json:"healthStatus"` // unchecked | ok | blocked | error
+	HealthDetail     string     `json:"healthDetail"`
+	LastCheckedAt    *time.Time `json:"lastCheckedAt"`
+	OpenReportsCount int        `json:"openReportsCount"`
+	PublishedAt      *time.Time `json:"publishedAt"`
+	CreatedAt        time.Time  `json:"createdAt"`
+	UpdatedAt        time.Time  `json:"updatedAt"`
+}
+
+type GameInput struct {
+	Title          string   `json:"title"`
+	TitleEn        string   `json:"titleEn"`
+	Slug           string   `json:"slug"`
+	Tagline        string   `json:"tagline"`
+	TaglineEn      string   `json:"taglineEn"`
+	Description    string   `json:"description"`
+	DescriptionEn  string   `json:"descriptionEn"`
+	ControlsHint   string   `json:"controlsHint"`
+	ControlsHintEn string   `json:"controlsHintEn"`
+	Developer      string   `json:"developer"`
+	Version        string   `json:"version"`
+	CategoryID     *int64   `json:"categoryId"`
+	CategorySlug   string   `json:"categorySlug"` // Optional convenience for batch JSON import
+	Tags           []string `json:"tags"`
+	TagsEn         []string `json:"tagsEn"`
+	CoverURL       string   `json:"coverUrl"`
+	SourceType     string   `json:"sourceType"`
+	PlayURL        string   `json:"playUrl"`
+	BundleDir      *string  `json:"bundleDir"`
+	AspectRatio    string   `json:"aspectRatio"`
+	InputModes     []string `json:"inputModes"`
+	MobileFriendly bool     `json:"mobileFriendly"`
+	Orientation    string   `json:"orientation"`
+	Status         string   `json:"status"`
+	Featured       bool     `json:"featured"`
+	SortOrder      *int     `json:"sortOrder"`
+}
+
+type GameListQuery struct {
+	Status       string
+	Category     string
+	Tag          string
+	Q            string
+	SourceType   string
+	Provider     string
+	MobileOnly   bool
+	InputMode    string
+	HealthStatus string
+	Featured     *bool
+	Sort         string
+	Page         int
+	PageSize     int
+}
+
+type GameListResponse struct {
+	Items      []Game `json:"items"`
+	Total      int    `json:"total"`
+	Page       int    `json:"page"`
+	PageSize   int    `json:"pageSize"`
+	TotalPages int    `json:"totalPages"`
+}
+
+type BatchActionInput struct {
+	IDs        []int64 `json:"ids"`
+	Action     string  `json:"action"` // publish | archive | draft | set_category | delete
+	CategoryID *int64  `json:"categoryId"`
+}
+
+type BatchImportInput struct {
+	Items []GameInput `json:"items"`
+}
+
+type BatchImportError struct {
+	Index int    `json:"index"`
+	Title string `json:"title"`
+	Error string `json:"error"`
+}
+
+type BatchImportResult struct {
+	Imported int                `json:"imported"`
+	Failed   int                `json:"failed"`
+	Games    []Game             `json:"games"`
+	Errors   []BatchImportError `json:"errors"`
+}
+
+type GameReport struct {
+	ID         int64      `json:"id"`
+	GameID     int64      `json:"gameId"`
+	GameTitle  string     `json:"gameTitle"`
+	GameSlug   string     `json:"gameSlug"`
+	Reason     string     `json:"reason"`
+	Detail     string     `json:"detail"`
+	ReporterUA string     `json:"reporterUa"`
+	Status     string     `json:"status"` // open | resolved | dismissed
+	AdminNote  string     `json:"adminNote"`
+	CreatedAt  time.Time  `json:"createdAt"`
+	ResolvedAt *time.Time `json:"resolvedAt"`
+}
+
+type CreateReportInput struct {
+	Reason string `json:"reason"`
+	Detail string `json:"detail"`
+}
+
+type UpdateReportInput struct {
+	Status    string `json:"status"` // open | resolved | dismissed
+	AdminNote string `json:"adminNote"`
+}
+
+type HealthCheckResult struct {
+	GameID       int64     `json:"gameId"`
+	HealthStatus string    `json:"healthStatus"`
+	HealthDetail string    `json:"healthDetail"`
+	CheckedAt    time.Time `json:"checkedAt"`
+}
+
+type AdminStats struct {
+	TotalGames          int    `json:"totalGames"`
+	PublishedGames      int    `json:"publishedGames"`
+	DraftGames          int    `json:"draftGames"`
+	ArchivedGames       int    `json:"archivedGames"`
+	FeaturedGames       int    `json:"featuredGames"`
+	TotalPlays          int64  `json:"totalPlays"`
+	TotalCategories     int    `json:"totalCategories"`
+	HostedGamesCount    int    `json:"hostedGamesCount"`
+	GameDistCount       int    `json:"gameDistCount"`
+	MobileFriendlyGames int    `json:"mobileFriendlyGames"`
+	OpenReports         int    `json:"openReports"`
+	UnhealthyGames      int    `json:"unhealthyGames"`
+	SandboxOrigin       string `json:"sandboxOrigin"`
+}
+
+type GDSyncRequest struct {
+	Collection   string   `json:"collection"`
+	Category     string   `json:"category"`
+	SubType      string   `json:"subType"`
+	Tag          string   `json:"tag"`
+	Mobile       string   `json:"mobile"`
+	Amount       int      `json:"amount"`
+	Page         int      `json:"page"`
+	SelectedMd5s []string `json:"selectedMd5s"`
+	AutoPublish  bool     `json:"autoPublish"`
+	FeatureCount int      `json:"featureCount"`
+}
+
+type GDSyncResult struct {
+	Fetched  int    `json:"fetched"`
+	Imported int    `json:"imported"`
+	Updated  int    `json:"updated"`
+	Games    []Game `json:"games"`
+}
+
+type AuditLog struct {
+	ID         int64     `json:"id"`
+	Actor      string    `json:"actor"`
+	Action     string    `json:"action"`
+	TargetType string    `json:"targetType"`
+	TargetName string    `json:"targetName"`
+	Detail     string    `json:"detail"`
+	CreatedAt  time.Time `json:"createdAt"`
+}
+
+type UploadBundleResponse struct {
+	PlayURL    string `json:"playUrl"`
+	SandboxURL string `json:"sandboxUrl"`
+	BundleDir  string `json:"bundleDir"`
+	EntryFile  string `json:"entryFile"`
+	FileCount  int    `json:"fileCount"`
+	TotalBytes int64  `json:"totalBytes"`
+}
+
+type UploadCoverResponse struct {
+	CoverURL  string `json:"coverUrl"`
+	Filename  string `json:"filename"`
+	SizeBytes int64  `json:"sizeBytes"`
+}

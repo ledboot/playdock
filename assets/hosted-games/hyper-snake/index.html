@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>像素贪吃蛇·超频版</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; background: #091914; color: #ECFDF5; font-family: system-ui, -apple-system, 'Noto Sans SC', sans-serif; display: flex; flex-direction: column; overflow: hidden; }
+    .hud { display: flex; align-items: center; justify-content: space-between; padding: 10px 18px; background: rgba(7, 22, 17, 0.94); border-bottom: 1px solid rgba(52, 211, 153, 0.16); font-size: 14px; flex-wrap: wrap; gap: 10px; }
+    .hud-group { display: flex; gap: 14px; align-items: center; }
+    .metric span { color: #6EE7B7; margin-right: 6px; }
+    .btn { background: #10B981; color: #052E16; border: none; border-radius: 7px; padding: 6px 13px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .btn.sec { background: #123328; color: #A7F3D0; font-weight: 600; }
+    .stage { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; padding: 12px; }
+    canvas { width: 100%; height: 100%; max-width: 720px; max-height: 480px; background: #071410; border-radius: 12px; border: 1px solid rgba(52, 211, 153, 0.25); display: block; }
+    .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(7, 20, 16, 0.82); backdrop-filter: blur(4px); gap: 12px; text-align: center; }
+    .overlay.hidden { display: none; }
+    .overlay h1 { font-size: 28px; }
+    .overlay p { color: #A7F3D0; font-size: 14px; max-width: 340px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <div class="hud-group">
+      <div class="metric"><span>得分</span><strong id="score">0</strong></div>
+      <div class="metric"><span>长度</span><strong id="len">4</strong></div>
+      <div class="metric"><span>最高</span><strong id="best">0</strong></div>
+    </div>
+    <div class="hud-group">
+      <button class="btn sec" id="speedBtn" type="button">速度：标准</button>
+      <button class="btn sec" id="wrapBtn" type="button">穿墙：开</button>
+      <button class="btn" id="restartBtn" type="button">重开</button>
+    </div>
+  </div>
+  <div class="stage">
+    <canvas id="canvas" width="720" height="480"></canvas>
+    <div class="overlay" id="overlay">
+      <h1 id="ovTitle">像素贪吃蛇·超频版</h1>
+      <p id="ovDesc">方向键或 WASD 控制移动，吃掉红色与金色能量果不断成长！</p>
+      <button class="btn" id="startBtn" type="button" style="padding:10px 24px;font-size:15px;">开始游玩</button>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const CELL = 24;
+    const COLS = canvas.width / CELL;
+    const ROWS = canvas.height / CELL;
+
+    const scoreEl = document.getElementById('score');
+    const lenEl = document.getElementById('len');
+    const bestEl = document.getElementById('best');
+    const speedBtn = document.getElementById('speedBtn');
+    const wrapBtn = document.getElementById('wrapBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const overlay = document.getElementById('overlay');
+    const ovTitle = document.getElementById('ovTitle');
+    const ovDesc = document.getElementById('ovDesc');
+    const startBtn = document.getElementById('startBtn');
+
+    let best = Number(localStorage.getItem('playdock_snake_best') || 0);
+    bestEl.textContent = best;
+
+    let snake = [], dir = { x: 1, y: 0 }, nextDir = { x: 1, y: 0 };
+    let food = { x: 15, y: 10, bonus: false };
+    let score = 0, running = false, turbo = false, wrapWalls = true;
+    let lastTick = 0;
+
+    function spawnFood() {
+      const occupied = new Set(snake.map((s) => `${s.x},${s.y}`));
+      const free = [];
+      for (let x = 0; x < COLS; x++) for (let y = 0; y < ROWS; y++) if (!occupied.has(`${x},${y}`)) free.push({ x, y });
+      if (!free.length) return;
+      const pick = free[Math.floor(Math.random() * free.length)];
+      food = { x: pick.x, y: pick.y, bonus: Math.random() < 0.22 };
+    }
+
+    function syncHud() {
+      scoreEl.textContent = score;
+      lenEl.textContent = snake.length;
+      if (score > best) {
+        best = score;
+        localStorage.setItem('playdock_snake_best', String(best));
+      }
+      bestEl.textContent = best;
+    }
+
+    function start() {
+      snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }, { x: 7, y: 10 }];
+      dir = { x: 1, y: 0 }; nextDir = { x: 1, y: 0 };
+      score = 0;
+      spawnFood();
+      running = true;
+      overlay.classList.add('hidden');
+      syncHud();
+    }
+
+    function step() {
+      dir = nextDir;
+      let nx = snake[0].x + dir.x;
+      let ny = snake[0].y + dir.y;
+      if (wrapWalls) {
+        nx = (nx + COLS) % COLS;
+        ny = (ny + ROWS) % ROWS;
+      } else if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS) {
+        return gameOver();
+      }
+
+      if (snake.some((s) => s.x === nx && s.y === ny)) return gameOver();
+
+      snake.unshift({ x: nx, y: ny });
+      if (nx === food.x && ny === food.y) {
+        score += food.bonus ? 30 : 10;
+        spawnFood();
+        syncHud();
+      } else {
+        snake.pop();
+      }
+    }
+
+    function gameOver() {
+      running = false;
+      ovTitle.textContent = '本局结束';
+      ovDesc.textContent = `获得 ${score} 分，蛇身长度达到 ${snake.length} 节！`;
+      startBtn.textContent = '再来一局';
+      overlay.classList.remove('hidden');
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = 'rgba(52,211,153,0.07)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= canvas.width; x += CELL) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+      for (let y = 0; y <= canvas.height; y += CELL) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+
+      // Food
+      ctx.fillStyle = food.bonus ? '#F59E0B' : '#FF4D2E';
+      ctx.beginPath();
+      ctx.roundRect(food.x * CELL + 3, food.y * CELL + 3, CELL - 6, CELL - 6, 6);
+      ctx.fill();
+
+      // Snake
+      snake.forEach((seg, idx) => {
+        ctx.fillStyle = idx === 0 ? '#ECFDF5' : idx < 4 ? '#34D399' : '#10B981';
+        ctx.beginPath();
+        ctx.roundRect(seg.x * CELL + 2, seg.y * CELL + 2, CELL - 4, CELL - 4, idx === 0 ? 7 : 5);
+        ctx.fill();
+      });
+    }
+
+    function loop(ts) {
+      const interval = turbo ? 72 : 112;
+      if (running && ts - lastTick >= interval) {
+        step();
+        lastTick = ts;
+      }
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
+      if ((e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') && dir.y === 0) nextDir = { x: 0, y: -1 };
+      if ((e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') && dir.y === 0) nextDir = { x: 0, y: 1 };
+      if ((e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') && dir.x === 0) nextDir = { x: -1, y: 0 };
+      if ((e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') && dir.x === 0) nextDir = { x: 1, y: 0 };
+      if (e.key === ' ' && !running) start();
+    });
+
+    speedBtn.addEventListener('click', () => {
+      turbo = !turbo;
+      speedBtn.textContent = turbo ? '速度：超频' : '速度：标准';
+    });
+    wrapBtn.addEventListener('click', () => {
+      wrapWalls = !wrapWalls;
+      wrapBtn.textContent = wrapWalls ? '穿墙：开' : '穿墙：关';
+    });
+    startBtn.addEventListener('click', start);
+    restartBtn.addEventListener('click', start);
+    snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }, { x: 7, y: 10 }];
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

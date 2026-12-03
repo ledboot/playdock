@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>极速反应堆</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; background: #111827; color: #F9FAFB; font-family: system-ui, -apple-system, 'Noto Sans SC', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; overflow: hidden; }
+    .wrap { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 14px; }
+    .hud { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .stat { background: #1F2937; border: 1px solid #374151; border-radius: 10px; padding: 8px 10px; text-align: center; }
+    .stat small { display: block; color: #9CA3AF; font-size: 11px; }
+    .stat strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+    .grid { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; aspect-ratio: 1; }
+    .pad { background: #1F2937; border: 2px solid #374151; border-radius: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; transition: transform 80ms ease, background-color 100ms ease, border-color 100ms ease; user-select: none; }
+    .pad:active { transform: scale(0.95); }
+    .pad.target { background: #1E5EFF; border-color: #93C5FD; color: #FFFFFF; }
+    .pad.bonus { background: #F59E0B; border-color: #FDE68A; color: #0F172A; }
+    .pad.trap { background: rgba(220, 38, 38, 0.25); border-color: #EF4444; color: #FCA5A5; }
+    .overlay { position: absolute; inset: 0; background: rgba(17, 24, 39, 0.88); border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 20px; }
+    .overlay.hidden { display: none; }
+    .btn { background: #1E5EFF; color: #fff; border: none; border-radius: 8px; padding: 10px 24px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hud">
+      <div class="stat"><small>得分</small><strong id="score">0</strong></div>
+      <div class="stat"><small>倒计时</small><strong id="time">30.0s</strong></div>
+      <div class="stat"><small>连击倍率</small><strong id="combo">x1</strong></div>
+      <div class="stat"><small>平均反应</small><strong id="avg">--</strong></div>
+    </div>
+    <div class="grid" id="grid">
+      <div class="overlay" id="overlay">
+        <h2 id="ovTitle">极速反应堆</h2>
+        <p id="ovDesc" style="color:#D1D5DB;font-size:14px;line-height:1.6;">30 秒内迅速点击亮起的蓝色目标与金色双倍核心，避开红色 X 干扰陷阱！</p>
+        <button class="btn" id="startBtn" type="button">开始 30 秒挑战</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    const gridEl = document.getElementById('grid');
+    const scoreEl = document.getElementById('score');
+    const timeEl = document.getElementById('time');
+    const comboEl = document.getElementById('combo');
+    const avgEl = document.getElementById('avg');
+    const overlay = document.getElementById('overlay');
+    const ovTitle = document.getElementById('ovTitle');
+    const ovDesc = document.getElementById('ovDesc');
+    const startBtn = document.getElementById('startBtn');
+
+    const pads = [];
+    for (let i = 0; i < 16; i++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pad';
+      btn.dataset.idx = i;
+      btn.addEventListener('click', () => handleHit(i));
+      gridEl.insertBefore(btn, overlay);
+      pads.push(btn);
+    }
+
+    let running = false, score = 0, combo = 1, timeLeft = 300;
+    let activeIdx = -1, activeType = '', trapIdx = -1, spawnedAt = 0;
+    let reactions = [], timerId = null;
+
+    function clearBoard() {
+      pads.forEach((p) => { p.className = 'pad'; p.textContent = ''; });
+    }
+
+    function spawnNext() {
+      clearBoard();
+      let idx = Math.floor(Math.random() * 16);
+      if (idx === activeIdx) idx = (idx + 5) % 16;
+      activeIdx = idx;
+      activeType = Math.random() < 0.2 ? 'bonus' : 'target';
+      pads[activeIdx].classList.add(activeType);
+      pads[activeIdx].textContent = activeType === 'bonus' ? '2X' : 'GO';
+      spawnedAt = performance.now();
+
+      trapIdx = -1;
+      if (Math.random() < 0.55) {
+        let t = Math.floor(Math.random() * 16);
+        if (t === activeIdx) t = (t + 1) % 16;
+        trapIdx = t;
+        pads[trapIdx].classList.add('trap');
+        pads[trapIdx].textContent = '×';
+      }
+    }
+
+    function syncHud() {
+      scoreEl.textContent = score;
+      timeEl.textContent = (timeLeft / 10).toFixed(1) + 's';
+      comboEl.textContent = 'x' + combo;
+      if (reactions.length) {
+        const avg = Math.round(reactions.reduce((a, b) => a + b, 0) / reactions.length);
+        avgEl.textContent = avg + 'ms';
+      } else {
+        avgEl.textContent = '--';
+      }
+    }
+
+    function handleHit(idx) {
+      if (!running) return;
+      if (idx === activeIdx) {
+        const ms = Math.round(performance.now() - spawnedAt);
+        reactions.push(ms);
+        score += (activeType === 'bonus' ? 20 : 10) * combo;
+        combo = Math.min(combo + 1, 5);
+        spawnNext();
+      } else if (idx === trapIdx) {
+        score = Math.max(0, score - 25);
+        combo = 1;
+        spawnNext();
+      } else {
+        combo = 1;
+      }
+      syncHud();
+    }
+
+    function start() {
+      score = 0; combo = 1; timeLeft = 300; reactions = [];
+      running = true;
+      overlay.classList.add('hidden');
+      spawnNext();
+      syncHud();
+      clearInterval(timerId);
+      timerId = setInterval(() => {
+        timeLeft -= 1;
+        syncHud();
+        if (timeLeft <= 0) {
+          clearInterval(timerId);
+          running = false;
+          clearBoard();
+          const avg = reactions.length ? Math.round(reactions.reduce((a, b) => a + b, 0) / reactions.length) : 0;
+          ovTitle.textContent = `挑战完成 · ${score} 分`;
+          ovDesc.textContent = reactions.length
+            ? `命中 ${reactions.length} 次，平均反应速度 ${avg}ms。再来一轮突破手速极限！`
+            : '时间到，再来挑战一次吧！';
+          startBtn.textContent = '再测一次';
+          overlay.classList.remove('hidden');
+        }
+      }, 100);
+    }
+
+    startBtn.addEventListener('click', start);
+  </script>
+</body>
+</html>

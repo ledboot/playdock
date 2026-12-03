@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <defs>
+    <linearGradient id="bg2048" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0F2027"/>
+      <stop offset="100%" stop-color="#17333A"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg2048)"/>
+  <!-- Board container -->
+  <rect x="218" y="48" width="364" height="364" rx="22" fill="#0B161B" stroke="#22454E" stroke-width="3"/>
+  <!-- 4x4 tactile tiles -->
+  <g font-family="Space Grotesk, sans-serif" font-weight="700" text-anchor="middle">
+    <!-- Row 1 -->
+    <rect x="238" y="68" width="72" height="72" rx="12" fill="#162D35"/>
+    <rect x="322" y="68" width="72" height="72" rx="12" fill="#1F404A"/>
+    <text x="358" y="114" fill="#94A3B8" font-size="26">16</text>
+    <rect x="406" y="68" width="72" height="72" rx="12" fill="#0E8A50"/>
+    <text x="442" y="114" fill="#FFFFFF" font-size="26">64</text>
+    <rect x="490" y="68" width="72" height="72" rx="12" fill="#10B981"/>
+    <text x="526" y="114" fill="#FFFFFF" font-size="24">128</text>
+    <!-- Row 2 -->
+    <rect x="238" y="152" width="72" height="72" rx="12" fill="#1F404A"/>
+    <text x="274" y="198" fill="#CBD5E1" font-size="26">32</text>
+    <rect x="322" y="152" width="72" height="72" rx="12" fill="#0284C7"/>
+    <text x="358" y="198" fill="#FFFFFF" font-size="24">256</text>
+    <rect x="406" y="152" width="72" height="72" rx="12" fill="#1E5EFF"/>
+    <text x="442" y="198" fill="#FFFFFF" font-size="24">512</text>
+    <rect x="490" y="152" width="72" height="72" rx="12" fill="#162D35"/>
+    <!-- Row 3 -->
+    <rect x="238" y="236" width="72" height="72" rx="12" fill="#162D35"/>
+    <rect x="322" y="236" width="72" height="72" rx="12" fill="#F59E0B"/>
+    <text x="358" y="282" fill="#0F172A" font-size="22">1024</text>
+    <rect x="406" y="236" width="156" height="156" rx="16" fill="#FF4D2E"/>
+    <text x="484" y="328" fill="#FFFFFF" font-size="44">2048</text>
+    <!-- Row 4 -->
+    <rect x="238" y="320" width="72" height="72" rx="12" fill="#162D35"/>
+    <rect x="322" y="320" width="72" height="72" rx="12" fill="#0E8A50"/>
+    <text x="358" y="366" fill="#FFFFFF" font-size="26">64</text>
+  </g>
+  <!-- Decorative geometric rail -->
+  <rect x="52" y="72" width="12" height="140" rx="6" fill="#10B981"/>
+  <rect x="52" y="228" width="12" height="64" rx="6" fill="#FF4D2E"/>
+  <text x="52" y="468" fill="#6EE7B7" font-family="Space Grotesk, sans-serif" font-size="16" font-weight="700" letter-spacing="2">PULSE 2048 // PUZZLE</text>
+</svg>

@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星海陨石防线</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; background: #070D1D; color: #F8FAFC; font-family: system-ui, -apple-system, 'Noto Sans SC', sans-serif; overflow: hidden; display: flex; flex-direction: column; }
+    .hud { display: flex; align-items: center; justify-content: space-between; padding: 10px 18px; background: rgba(10, 18, 38, 0.92); border-bottom: 1px solid rgba(148, 163, 184, 0.16); font-size: 14px; }
+    .hud-group { display: flex; gap: 18px; align-items: center; }
+    .metric span { color: #94A3B8; margin-right: 6px; }
+    .btn { background: #1E5EFF; color: #fff; border: none; border-radius: 7px; padding: 6px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .btn.secondary { background: #1E293B; color: #CBD5E1; }
+    .stage { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; padding: 12px; }
+    canvas { width: 100%; height: 100%; max-width: 900px; max-height: 540px; background: #091227; border-radius: 12px; border: 1px solid rgba(56, 189, 248, 0.22); touch-action: none; display: block; }
+    .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(7, 13, 29, 0.8); backdrop-filter: blur(4px); text-align: center; gap: 12px; }
+    .overlay.hidden { display: none; }
+    .overlay h1 { font-size: 28px; font-weight: 700; }
+    .overlay p { color: #CBD5E1; font-size: 14px; max-width: 380px; line-height: 1.6; }
+    .overlay .btn { padding: 10px 26px; font-size: 15px; }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <div class="hud-group">
+      <div class="metric"><span>得分</span><strong id="score">0</strong></div>
+      <div class="metric"><span>波次</span><strong id="wave">1</strong></div>
+      <div class="metric"><span>护盾</span><strong id="shield">3</strong></div>
+    </div>
+    <div class="hud-group">
+      <button class="btn secondary" id="autoBtn" type="button">自动连射：开</button>
+      <div class="metric"><span>最高</span><strong id="best">0</strong></div>
+      <button class="btn" id="restartBtn" type="button">重开</button>
+    </div>
+  </div>
+  <div class="stage">
+    <canvas id="canvas" width="900" height="540"></canvas>
+    <div class="overlay" id="overlay">
+      <h1 id="overlayTitle">星海陨石防线</h1>
+      <p id="overlayDesc">使用 WASD / 方向键或鼠标移动战机，击碎逼近的陨石群，守住轨道防线！</p>
+      <button class="btn" id="startBtn" type="button">起飞迎战</button>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const scoreEl = document.getElementById('score');
+    const waveEl = document.getElementById('wave');
+    const shieldEl = document.getElementById('shield');
+    const bestEl = document.getElementById('best');
+    const overlay = document.getElementById('overlay');
+    const overlayTitle = document.getElementById('overlayTitle');
+    const overlayDesc = document.getElementById('overlayDesc');
+    const startBtn = document.getElementById('startBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const autoBtn = document.getElementById('autoBtn');
+
+    let best = Number(localStorage.getItem('playdock_orbit_best') || 0);
+    bestEl.textContent = best;
+
+    let running = false, autoFire = true;
+    let score = 0, wave = 1, shield = 3, frame = 0, cooldown = 0;
+    const ship = { x: W / 2, y: H - 62, speed: 6.5 };
+    const stars = Array.from({ length: 70 }, () => ({ x: Math.random() * W, y: Math.random() * H, s: Math.random() * 2 + 0.6 }));
+    let bullets = [], meteors = [], booms = [];
+    const keys = {};
+
+    function syncHud() {
+      scoreEl.textContent = score;
+      waveEl.textContent = wave;
+      shieldEl.textContent = shield;
+      if (score > best) {
+        best = score;
+        localStorage.setItem('playdock_orbit_best', String(best));
+      }
+      bestEl.textContent = best;
+    }
+
+    function startGame() {
+      score = 0; wave = 1; shield = 3; frame = 0;
+      ship.x = W / 2; ship.y = H - 62;
+      bullets = []; meteors = []; booms = [];
+      running = true;
+      overlay.classList.add('hidden');
+      syncHud();
+    }
+
+    function fire() {
+      bullets.push({ x: ship.x - 12, y: ship.y - 20, vy: -11 });
+      bullets.push({ x: ship.x + 12, y: ship.y - 20, vy: -11 });
+      cooldown = 10;
+    }
+
+    function spawnMeteor() {
+      const r = 18 + Math.random() * 22;
+      const hp = r > 30 ? 3 : r > 22 ? 2 : 1;
+      meteors.push({
+        x: r + Math.random() * (W - r * 2),
+        y: -r,
+        r,
+        hp,
+        maxHp: hp,
+        vy: 1.5 + Math.random() * 1.4 + wave * 0.28,
+        vx: (Math.random() - 0.5) * 1.2,
+        rot: Math.random() * Math.PI,
+        vrot: (Math.random() - 0.5) * 0.05,
+      });
+    }
+
+    function explode(x, y, color) {
+      for (let i = 0; i < 12; i++) {
+        booms.push({ x, y, vx: (Math.random() - 0.5) * 7, vy: (Math.random() - 0.5) * 7, life: 1, color });
+      }
+    }
+
+    function update() {
+      for (const st of stars) {
+        st.y += st.s * 0.9;
+        if (st.y > H) { st.y = 0; st.x = Math.random() * W; }
+      }
+      if (!running) return;
+      frame++;
+      wave = 1 + Math.floor(score / 300);
+
+      if (keys.ArrowLeft || keys.a || keys.A) ship.x -= ship.speed;
+      if (keys.ArrowRight || keys.d || keys.D) ship.x += ship.speed;
+      if (keys.ArrowUp || keys.w || keys.W) ship.y -= ship.speed * 0.8;
+      if (keys.ArrowDown || keys.s || keys.S) ship.y += ship.speed * 0.8;
+      ship.x = Math.max(28, Math.min(W - 28, ship.x));
+      ship.y = Math.max(120, Math.min(H - 34, ship.y));
+
+      if (cooldown > 0) cooldown--;
+      if ((autoFire || keys[' ']) && cooldown <= 0) fire();
+
+      const spawnInterval = Math.max(18, 52 - wave * 4);
+      if (frame % spawnInterval === 0) spawnMeteor();
+
+      for (let i = bullets.length - 1; i >= 0; i--) {
+        bullets[i].y += bullets[i].vy;
+        if (bullets[i].y < -20) bullets.splice(i, 1);
+      }
+
+      for (let i = meteors.length - 1; i >= 0; i--) {
+        const m = meteors[i];
+        m.x += m.vx; m.y += m.vy; m.rot += m.vrot;
+        if (m.x < m.r || m.x > W - m.r) m.vx *= -1;
+
+        // Hit by bullet
+        let destroyed = false;
+        for (let j = bullets.length - 1; j >= 0; j--) {
+          const b = bullets[j];
+          if (Math.hypot(b.x - m.x, b.y - m.y) < m.r + 4) {
+            bullets.splice(j, 1);
+            m.hp -= 1;
+            explode(b.x, b.y, '#38BDF8');
+            if (m.hp <= 0) {
+              score += m.maxHp * 15;
+              explode(m.x, m.y, '#FF4D2E');
+              meteors.splice(i, 1);
+              destroyed = true;
+              syncHud();
+              break;
+            }
+          }
+        }
+        if (destroyed) continue;
+
+        // Hit ship or bottom defense line
+        if (Math.hypot(m.x - ship.x, m.y - ship.y) < m.r + 20 || m.y - m.r > H) {
+          explode(m.x, Math.min(m.y, H - 10), '#F59E0B');
+          meteors.splice(i, 1);
+          shield -= 1;
+          syncHud();
+          if (shield <= 0) {
+            running = false;
+            overlayTitle.textContent = '防线失守';
+            overlayDesc.textContent = `坚持到第 ${wave} 波，击毁陨石累计获得 ${score} 分！`;
+            startBtn.textContent = '重新出击';
+            overlay.classList.remove('hidden');
+          }
+        }
+      }
+
+      for (let i = booms.length - 1; i >= 0; i--) {
+        const p = booms[i];
+        p.x += p.vx; p.y += p.vy; p.life -= 0.045;
+        if (p.life <= 0) booms.splice(i, 1);
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      for (const st of stars) {
+        ctx.fillStyle = `rgba(226,232,240,${0.25 + st.s * 0.25})`;
+        ctx.fillRect(st.x, st.y, st.s, st.s);
+      }
+
+      // Bullets
+      ctx.fillStyle = '#38BDF8';
+      for (const b of bullets) {
+        ctx.beginPath();
+        ctx.roundRect(b.x - 2.5, b.y - 10, 5, 18, 3);
+        ctx.fill();
+      }
+
+      // Meteors
+      for (const m of meteors) {
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        ctx.rotate(m.rot);
+        ctx.fillStyle = m.hp < m.maxHp ? '#7F1D1D' : '#334155';
+        ctx.strokeStyle = m.hp < m.maxHp ? '#FF4D2E' : '#94A3B8';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (let k = 0; k < 7; k++) {
+          const ang = (Math.PI * 2 * k) / 7;
+          const rad = m.r * (k % 2 === 0 ? 1 : 0.82);
+          const px = Math.cos(ang) * rad, py = Math.sin(ang) * rad;
+          if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Ship
+      ctx.save();
+      ctx.translate(ship.x, ship.y);
+      ctx.fillStyle = '#F8FAFC';
+      ctx.beginPath();
+      ctx.moveTo(0, -26); ctx.lineTo(24, 18); ctx.lineTo(8, 12); ctx.lineTo(0, 20); ctx.lineTo(-8, 12); ctx.lineTo(-24, 18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#1E5EFF';
+      ctx.beginPath();
+      ctx.moveTo(0, -24); ctx.lineTo(10, 10); ctx.lineTo(0, 4); ctx.lineTo(-10, 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#FF4D2E';
+      ctx.fillRect(-10, 15, 5, 9);
+      ctx.fillRect(5, 15, 5, 9);
+      ctx.restore();
+
+      for (const p of booms) {
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x - 3, p.y - 3, 6, 6);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function loop() { update(); draw(); requestAnimationFrame(loop); }
+
+    canvas.addEventListener('mousemove', (e) => {
+      if (!running) return;
+      const rect = canvas.getBoundingClientRect();
+      ship.x = ((e.clientX - rect.left) / rect.width) * W;
+    });
+    canvas.addEventListener('touchmove', (e) => {
+      if (!running || !e.touches[0]) return;
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      ship.x = ((e.touches[0].clientX - rect.left) / rect.width) * W;
+    }, { passive: false });
+
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(e.key)) e.preventDefault();
+      keys[e.key] = true;
+    });
+    window.addEventListener('keyup', (e) => { keys[e.key] = false; });
+
+    autoBtn.addEventListener('click', () => {
+      autoFire = !autoFire;
+      autoBtn.textContent = autoFire ? '自动连射：开' : '自动连射：关';
+    });
+    startBtn.addEventListener('click', startGame);
+    restartBtn.addEventListener('click', startGame);
+    loop();
+  </script>
+</body>
+</html>

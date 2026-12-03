@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星际霓虹弹球</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; background: #0B132B; color: #F8FAFC; font-family: system-ui, -apple-system, 'Noto Sans SC', sans-serif; overflow: hidden; display: flex; flex-direction: column; }
+    .hud { display: flex; align-items: center; justify-content: space-between; padding: 10px 18px; background: rgba(15, 23, 42, 0.9); border-bottom: 1px solid rgba(148, 163, 184, 0.16); font-size: 14px; }
+    .hud-group { display: flex; gap: 18px; align-items: center; }
+    .metric span { color: #94A3B8; margin-right: 6px; }
+    .metric strong { font-variant-numeric: tabular-nums; color: #F8FAFC; }
+    .btn { background: #1E5EFF; color: #fff; border: none; border-radius: 7px; padding: 6px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .btn:hover { background: #1A4FD9; }
+    .stage { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; padding: 12px; }
+    canvas { width: 100%; height: 100%; max-width: 900px; max-height: 540px; background: #0F172A; border-radius: 12px; border: 1px solid rgba(148, 163, 184, 0.2); touch-action: none; display: block; }
+    .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(11, 19, 43, 0.78); backdrop-filter: blur(4px); text-align: center; gap: 12px; }
+    .overlay.hidden { display: none; }
+    .overlay h1 { font-size: 28px; font-weight: 700; }
+    .overlay p { color: #CBD5E1; font-size: 14px; max-width: 360px; line-height: 1.6; }
+    .overlay .btn { padding: 10px 24px; font-size: 15px; }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <div class="hud-group">
+      <div class="metric"><span>得分</span><strong id="score">0</strong></div>
+      <div class="metric"><span>连击</span><strong id="combo">x1</strong></div>
+      <div class="metric"><span>关卡</span><strong id="level">1</strong></div>
+      <div class="metric"><span>生命</span><strong id="lives">3</strong></div>
+    </div>
+    <div class="hud-group">
+      <div class="metric"><span>最高</span><strong id="best">0</strong></div>
+      <button class="btn" id="restartBtn" type="button">重开</button>
+    </div>
+  </div>
+  <div class="stage">
+    <canvas id="canvas" width="900" height="540"></canvas>
+    <div class="overlay" id="overlay">
+      <h1 id="overlayTitle">星际霓虹弹球</h1>
+      <p id="overlayDesc">移动鼠标或使用 A / D / 方向键控制能量挡板，击碎全部装甲砖块！</p>
+      <button class="btn" id="startBtn" type="button">开始游戏</button>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('score');
+    const comboEl = document.getElementById('combo');
+    const levelEl = document.getElementById('level');
+    const livesEl = document.getElementById('lives');
+    const bestEl = document.getElementById('best');
+    const overlay = document.getElementById('overlay');
+    const overlayTitle = document.getElementById('overlayTitle');
+    const overlayDesc = document.getElementById('overlayDesc');
+    const startBtn = document.getElementById('startBtn');
+    const restartBtn = document.getElementById('restartBtn');
+
+    const W = canvas.width, H = canvas.height;
+    let best = Number(localStorage.getItem('playdock_breaker_best') || 0);
+    bestEl.textContent = best;
+
+    const palette = ['#FF4D2E', '#F59E0B', '#10B981', '#38BDF8', '#6366F1'];
+    let state = 'ready';
+    let score = 0, combo = 1, level = 1, lives = 3;
+    const paddle = { w: 132, h: 15, x: W / 2 - 66, y: H - 36, speed: 9 };
+    const ball = { x: W / 2, y: H - 56, r: 9, vx: 4.5, vy: -5.2 };
+    let bricks = [], sparks = [];
+    const keys = { left: false, right: false };
+
+    function buildLevel(lv) {
+      bricks = [];
+      const rows = Math.min(4 + lv, 7);
+      const cols = 10;
+      const gap = 8;
+      const marginX = 48;
+      const bw = (W - marginX * 2 - gap * (cols - 1)) / cols;
+      const bh = 24;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (lv > 1 && (r + c) % 5 === 0 && r > 1) continue;
+          bricks.push({
+            x: marginX + c * (bw + gap),
+            y: 52 + r * (bh + gap),
+            w: bw,
+            h: bh,
+            hp: r === 0 && lv >= 2 ? 2 : 1,
+            color: palette[r % palette.length],
+          });
+        }
+      }
+    }
+
+    function resetBall() {
+      ball.x = paddle.x + paddle.w / 2;
+      ball.y = paddle.y - ball.r - 4;
+      const speed = 5.4 + Math.min(level * 0.45, 3);
+      const angle = (-Math.PI / 2) + (Math.random() * 0.7 - 0.35);
+      ball.vx = Math.cos(angle) * speed;
+      ball.vy = Math.sin(angle) * speed;
+      combo = 1;
+      syncHud();
+    }
+
+    function syncHud() {
+      scoreEl.textContent = score;
+      comboEl.textContent = 'x' + combo;
+      levelEl.textContent = level;
+      livesEl.textContent = lives;
+      if (score > best) {
+        best = score;
+        localStorage.setItem('playdock_breaker_best', String(best));
+      }
+      bestEl.textContent = best;
+    }
+
+    function startNewGame() {
+      score = 0; level = 1; lives = 3; combo = 1;
+      paddle.x = W / 2 - paddle.w / 2;
+      sparks = [];
+      buildLevel(level);
+      resetBall();
+      state = 'playing';
+      overlay.classList.add('hidden');
+      syncHud();
+    }
+
+    function spawnSparks(x, y, color) {
+      for (let i = 0; i < 10; i++) {
+        sparks.push({
+          x, y,
+          vx: (Math.random() - 0.5) * 6,
+          vy: (Math.random() - 0.5) * 6,
+          life: 1,
+          color,
+        });
+      }
+    }
+
+    function update() {
+      if (state !== 'playing') return;
+      if (keys.left) paddle.x -= paddle.speed;
+      if (keys.right) paddle.x += paddle.speed;
+      paddle.x = Math.max(10, Math.min(W - paddle.w - 10, paddle.x));
+
+      ball.x += ball.vx;
+      ball.y += ball.vy;
+
+      if (ball.x - ball.r <= 0 || ball.x + ball.r >= W) {
+        ball.vx *= -1;
+        ball.x = Math.max(ball.r, Math.min(W - ball.r, ball.x));
+      }
+      if (ball.y - ball.r <= 0) {
+        ball.vy *= -1;
+        ball.y = ball.r;
+      }
+
+      // Paddle collision
+      if (
+        ball.vy > 0 &&
+        ball.y + ball.r >= paddle.y &&
+        ball.y - ball.r <= paddle.y + paddle.h &&
+        ball.x >= paddle.x - 4 &&
+        ball.x <= paddle.x + paddle.w + 4
+      ) {
+        const rel = (ball.x - (paddle.x + paddle.w / 2)) / (paddle.w / 2);
+        const speed = Math.min(Math.hypot(ball.vx, ball.vy) * 1.015, 11);
+        const angle = rel * (Math.PI / 2.8);
+        ball.vx = Math.sin(angle) * speed;
+        ball.vy = -Math.abs(Math.cos(angle) * speed);
+        combo = 1;
+        syncHud();
+      }
+
+      // Brick collisions
+      for (let i = bricks.length - 1; i >= 0; i--) {
+        const b = bricks[i];
+        if (ball.x + ball.r > b.x && ball.x - ball.r < b.x + b.w && ball.y + ball.r > b.y && ball.y - ball.r < b.y + b.h) {
+          const overlapX = Math.min(ball.x + ball.r - b.x, b.x + b.w - (ball.x - ball.r));
+          const overlapY = Math.min(ball.y + ball.r - b.y, b.y + b.h - (ball.y - ball.r));
+          if (overlapX < overlapY) ball.vx *= -1;
+          else ball.vy *= -1;
+
+          b.hp -= 1;
+          spawnSparks(b.x + b.w / 2, b.y + b.h / 2, b.color);
+          if (b.hp <= 0) {
+            bricks.splice(i, 1);
+            score += 10 * combo;
+            combo = Math.min(combo + 1, 8);
+          } else {
+            score += 5;
+          }
+          syncHud();
+          break;
+        }
+      }
+
+      if (bricks.length === 0) {
+        level += 1;
+        buildLevel(level);
+        resetBall();
+      }
+
+      if (ball.y - ball.r > H) {
+        lives -= 1;
+        syncHud();
+        if (lives <= 0) {
+          state = 'gameover';
+          overlayTitle.textContent = '挑战结束';
+          overlayDesc.textContent = `最终得分 ${score} 分，到达第 ${level} 关。再试一次刷新纪录吧！`;
+          startBtn.textContent = '再来一局';
+          overlay.classList.remove('hidden');
+        } else {
+          resetBall();
+        }
+      }
+
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.x += s.vx;
+        s.y += s.vy;
+        s.life -= 0.04;
+        if (s.life <= 0) sparks.splice(i, 1);
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      // Subtle grid
+      ctx.strokeStyle = 'rgba(148,163,184,0.06)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < W; x += 45) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+      for (let y = 0; y < H; y += 45) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+      // Bricks
+      for (const b of bricks) {
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.roundRect(b.x, b.y, b.w, b.h, 5);
+        ctx.fill();
+        if (b.hp > 1) {
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+
+      // Sparks
+      for (const s of sparks) {
+        ctx.globalAlpha = s.life;
+        ctx.fillStyle = s.color;
+        ctx.fillRect(s.x - 3, s.y - 3, 6, 6);
+      }
+      ctx.globalAlpha = 1;
+
+      // Paddle
+      const grad = ctx.createLinearGradient(paddle.x, paddle.y, paddle.x + paddle.w, paddle.y);
+      grad.addColorStop(0, '#38BDF8');
+      grad.addColorStop(0.5, '#1E5EFF');
+      grad.addColorStop(1, '#38BDF8');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.roundRect(paddle.x, paddle.y, paddle.w, paddle.h, 8);
+      ctx.fill();
+
+      // Ball
+      ctx.fillStyle = '#FFFBEB';
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    function movePaddleToClientX(clientX) {
+      const rect = canvas.getBoundingClientRect();
+      const ratio = (clientX - rect.left) / rect.width;
+      paddle.x = Math.max(10, Math.min(W - paddle.w - 10, ratio * W - paddle.w / 2));
+    }
+
+    canvas.addEventListener('mousemove', (e) => movePaddleToClientX(e.clientX));
+    canvas.addEventListener('touchmove', (e) => {
+      if (e.touches[0]) { e.preventDefault(); movePaddleToClientX(e.touches[0].clientX); }
+    }, { passive: false });
+
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowLeft', 'ArrowRight', 'Space', ' '].includes(e.key)) e.preventDefault();
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+      if (e.key === ' ' && state !== 'playing') startNewGame();
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+    });
+
+    startBtn.addEventListener('click', startNewGame);
+    restartBtn.addEventListener('click', startNewGame);
+    buildLevel(1);
+    loop();
+  </script>
+</body>
+</html>

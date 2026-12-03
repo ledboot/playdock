@@ -1,0 +1,83 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: playdock-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-playdock}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-playdock_secret_2026}
+      POSTGRES_DB: ${POSTGRES_DB:-playdock}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - playdock_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-playdock} -d ${POSTGRES_DB:-playdock}"]
+      interval: 5s
+      timeout: 4s
+      retries: 15
+    networks:
+      - playdock-net
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: playdock-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      API_PORT: "8090"
+      SANDBOX_PORT: "8091"
+      SANDBOX_PUBLIC_URL: ${SANDBOX_PUBLIC_URL:-http://localhost:8096}
+      DATABASE_URL: postgres://${POSTGRES_USER:-playdock}:${POSTGRES_PASSWORD:-playdock_secret_2026}@postgres:5432/${POSTGRES_DB:-playdock}?sslmode=disable
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
+      SESSION_SECRET: ${SESSION_SECRET:-playdock-dev-session-secret-change-in-production}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3100,http://127.0.0.1:3100,http://35.213.162.146:3100}
+      MAX_GAME_BUNDLE_MB: ${MAX_GAME_BUNDLE_MB:-50}
+      MAX_COVER_IMAGE_MB: ${MAX_COVER_IMAGE_MB:-8}
+    ports:
+      - "127.0.0.1:${API_PORT:-8095}:8090"
+      - "0.0.0.0:${SANDBOX_PORT:-8096}:8091"
+    volumes:
+      - playdock_uploads:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8090/api/health >/dev/null 2>&1 || exit 1"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+    networks:
+      - playdock-net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        API_INTERNAL_URL: http://backend:8090
+        SANDBOX_INTERNAL_URL: http://backend:8091
+    container_name: playdock-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      API_INTERNAL_URL: http://backend:8090
+      SANDBOX_INTERNAL_URL: http://backend:8091
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://35.213.162.146:3100}
+    ports:
+      - "${FRONTEND_PORT:-3100}:3000"
+    networks:
+      - playdock-net
+
+volumes:
+  playdock_pg_data:
+  playdock_uploads:
+
+networks:
+  playdock-net:
+    driver: bridge

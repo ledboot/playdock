@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <defs>
+    <linearGradient id="memBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#13112B"/>
+      <stop offset="100%" stop-color="#22194A"/>
+    </linearGradient>
+    <linearGradient id="tileLit" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#A78BFA"/>
+      <stop offset="100%" stop-color="#7C3AED"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#memBg)"/>
+  <!-- Connecting constellation paths -->
+  <path d="M 314 146 L 400 232 L 486 146 L 486 318 L 314 318" fill="none" stroke="#A78BFA" stroke-opacity="0.45" stroke-width="4" stroke-dasharray="8 8"/>
+  <!-- 4x4 Matrix -->
+  <g transform="translate(228, 60)">
+    <!-- Row 1 -->
+    <rect x="0" y="0" width="76" height="76" rx="14" fill="#1F1B44" stroke="#362F6E" stroke-width="2"/>
+    <rect x="88" y="0" width="76" height="76" rx="14" fill="url(#tileLit)"/>
+    <rect x="176" y="0" width="76" height="76" rx="14" fill="#1F1B44" stroke="#362F6E" stroke-width="2"/>
+    <rect x="264" y="0" width="76" height="76" rx="14" fill="url(#tileLit)"/>
+    <!-- Row 2 -->
+    <rect x="0" y="88" width="76" height="76" rx="14" fill="#1F1B44" stroke="#362F6E" stroke-width="2"/>
+    <rect x="88" y="88" width="76" height="76" rx="14" fill="#1F1B44" stroke="#362F6E" stroke-width="2"/>
+    <rect x="176" y="88" width="76" height="76" rx="14" fill="#38BDF8"/>
+    <rect x="264" y="88" width="76" height="76" rx="14" fill="#1F1B44" stroke="#362F6E" stroke-width="2"/>
+    <!-- Row 3 -->
+    <rect x="0" y="176" width="76" height="76" rx="14" fill="#1F1B44" stroke="#362F6E" stroke-width="2"/>
+    <rect x="88" y="176" width="76" height="76" rx="14" fill="url(#tileLit)"/>
+    <rect x="176" y="176" width="76" height="76" rx="14" fill="#1F1B44" stroke="#362F6E" stroke-width="2"/>
+    <rect x="264" y="176" width="76" height="76" rx="14" fill="url(#tileLit)"/>
+    <!-- Row 4 -->
+    <rect x="0" y="264" width="76" height="76" rx="14" fill="#1F1B44" stroke="#362F6E" stroke-width="2"/>
+    <rect x="88" y="264" width="76" height="76" rx="14" fill="#1F1B44" stroke="#362F6E" stroke-width="2"/>
+    <rect x="176" y="264" width="76" height="76" rx="14" fill="#1F1B44" stroke="#362F6E" stroke-width="2"/>
+    <rect x="264" y="264" width="76" height="76" rx="14" fill="#1F1B44" stroke="#362F6E" stroke-width="2"/>
+  </g>
+  <text x="52" y="468" fill="#C4B5FD" font-family="Space Grotesk, sans-serif" font-size="16" font-weight="700" letter-spacing="2">MEMORY MATRIX // FOCUS</text>
+</svg>

@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>数字合体 2048</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; background: #0F2027; color: #F8FAFC; font-family: system-ui, -apple-system, 'Noto Sans SC', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; padding: 14px; }
+    .wrap { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 14px; }
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .title { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+    .scores { display: flex; gap: 8px; }
+    .pill { background: #162D35; border: 1px solid #264A55; border-radius: 10px; padding: 6px 12px; text-align: center; min-width: 78px; }
+    .pill small { display: block; color: #94A3B8; font-size: 11px; }
+    .pill strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+    .actions { display: flex; justify-content: space-between; align-items: center; }
+    .hint { color: #94A3B8; font-size: 13px; }
+    .btn-group { display: flex; gap: 8px; }
+    button { background: #1E5EFF; color: #fff; border: none; border-radius: 8px; padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    button.sec { background: #1C3741; color: #E2E8F0; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .board { position: relative; background: #0B161B; border: 2px solid #22454E; border-radius: 16px; padding: 12px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; aspect-ratio: 1; touch-action: none; }
+    .cell { border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 28px; transition: transform 110ms ease, background-color 140ms ease; user-select: none; }
+    .cell.sm { font-size: 22px; }
+    .status { position: absolute; inset: 0; background: rgba(11, 22, 27, 0.85); border-radius: 14px; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
+    .status.show { display: flex; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div class="title">数字合体 2048</div>
+      <div class="scores">
+        <div class="pill"><small>当前分数</small><strong id="score">0</strong></div>
+        <div class="pill"><small>历史最高</small><strong id="best">0</strong></div>
+      </div>
+    </div>
+    <div class="actions">
+      <span class="hint">方向键 / WASD 或滑动合并方块</span>
+      <div class="btn-group">
+        <button class="sec" id="undoBtn" type="button" disabled>撤回一步</button>
+        <button id="newBtn" type="button">新开一局</button>
+      </div>
+    </div>
+    <div class="board" id="board">
+      <div class="status" id="status">
+        <h2 id="statusTitle">游戏结束</h2>
+        <p id="statusSub" style="color:#CBD5E1;font-size:14px;"></p>
+        <button id="retryBtn" type="button">再来一局</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    const COLORS = {
+      0: ['#162D35', 'transparent'],
+      2: ['#1F404A', '#E2E8F0'],
+      4: ['#27525E', '#F8FAFC'],
+      8: ['#0E8A50', '#FFFFFF'],
+      16: ['#10B981', '#FFFFFF'],
+      32: ['#0284C7', '#FFFFFF'],
+      64: ['#1E5EFF', '#FFFFFF'],
+      128: ['#4F46E5', '#FFFFFF'],
+      256: ['#7C3AED', '#FFFFFF'],
+      512: ['#D97706', '#FFFFFF'],
+      1024: ['#F59E0B', '#0F172A'],
+      2048: ['#FF4D2E', '#FFFFFF'],
+    };
+    const boardEl = document.getElementById('board');
+    const scoreEl = document.getElementById('score');
+    const bestEl = document.getElementById('best');
+    const undoBtn = document.getElementById('undoBtn');
+    const newBtn = document.getElementById('newBtn');
+    const retryBtn = document.getElementById('retryBtn');
+    const statusEl = document.getElementById('status');
+    const statusTitle = document.getElementById('statusTitle');
+    const statusSub = document.getElementById('statusSub');
+
+    let grid = [], score = 0, prevState = null;
+    let best = Number(localStorage.getItem('playdock_2048_best') || 0);
+    bestEl.textContent = best;
+
+    const cells = [];
+    for (let i = 0; i < 16; i++) {
+      const div = document.createElement('div');
+      div.className = 'cell';
+      boardEl.insertBefore(div, statusEl);
+      cells.push(div);
+    }
+
+    function emptyCoords(g) {
+      const res = [];
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if (g[r][c] === 0) res.push([r, c]);
+      return res;
+    }
+
+    function addRandomTile() {
+      const spots = emptyCoords(grid);
+      if (!spots.length) return;
+      const [r, c] = spots[Math.floor(Math.random() * spots.length)];
+      grid[r][c] = Math.random() < 0.9 ? 2 : 4;
+    }
+
+    function render() {
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          const val = grid[r][c];
+          const el = cells[r * 4 + c];
+          const [bg, fg] = COLORS[val] || ['#DC2626', '#FFFFFF'];
+          el.style.backgroundColor = bg;
+          el.style.color = fg;
+          el.textContent = val ? String(val) : '';
+          el.classList.toggle('sm', val >= 1024);
+        }
+      }
+      scoreEl.textContent = score;
+      if (score > best) {
+        best = score;
+        localStorage.setItem('playdock_2048_best', String(best));
+      }
+      bestEl.textContent = best;
+      undoBtn.disabled = !prevState;
+    }
+
+    function slideLine(line) {
+      const nums = line.filter((v) => v !== 0);
+      let gained = 0;
+      const merged = [];
+      for (let i = 0; i < nums.length; i++) {
+        if (nums[i] === nums[i + 1]) {
+          const val = nums[i] * 2;
+          merged.push(val);
+          gained += val;
+          i++;
+        } else {
+          merged.push(nums[i]);
+        }
+      }
+      while (merged.length < 4) merged.push(0);
+      return { merged, gained };
+    }
+
+    function canMove() {
+      if (emptyCoords(grid).length > 0) return true;
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          if (r < 3 && grid[r][c] === grid[r + 1][c]) return true;
+          if (c < 3 && grid[r][c] === grid[r][c + 1]) return true;
+        }
+      }
+      return false;
+    }
+
+    function move(dir) {
+      const snapshot = grid.map((row) => [...row]);
+      const prevScore = score;
+      let changed = false;
+
+      for (let i = 0; i < 4; i++) {
+        let line = [];
+        for (let j = 0; j < 4; j++) {
+          if (dir === 'left') line.push(grid[i][j]);
+          if (dir === 'right') line.push(grid[i][3 - j]);
+          if (dir === 'up') line.push(grid[j][i]);
+          if (dir === 'down') line.push(grid[3 - j][i]);
+        }
+        const { merged, gained } = slideLine(line);
+        score += gained;
+        for (let j = 0; j < 4; j++) {
+          const nv = merged[j];
+          if (dir === 'left') { if (grid[i][j] !== nv) changed = true; grid[i][j] = nv; }
+          if (dir === 'right') { if (grid[i][3 - j] !== nv) changed = true; grid[i][3 - j] = nv; }
+          if (dir === 'up') { if (grid[j][i] !== nv) changed = true; grid[j][i] = nv; }
+          if (dir === 'down') { if (grid[3 - j][i] !== nv) changed = true; grid[3 - j][i] = nv; }
+        }
+      }
+
+      if (changed) {
+        prevState = { grid: snapshot, score: prevScore };
+        addRandomTile();
+        render();
+        if (!canMove()) {
+          statusTitle.textContent = '步数已尽';
+          statusSub.textContent = `本局总分 ${score} 分，点击下方按钮再来一局`;
+          statusEl.classList.add('show');
+        }
+      }
+    }
+
+    function init() {
+      grid = Array.from({ length: 4 }, () => [0, 0, 0, 0]);
+      score = 0;
+      prevState = null;
+      statusEl.classList.remove('show');
+      addRandomTile();
+      addRandomTile();
+      render();
+    }
+
+    window.addEventListener('keydown', (e) => {
+      const map = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right', ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down' };
+      if (map[e.key]) { e.preventDefault(); move(map[e.key]); }
+      if (e.key === 'r' || e.key === 'R') init();
+    });
+
+    let sx = 0, sy = 0;
+    boardEl.addEventListener('pointerdown', (e) => { sx = e.clientX; sy = e.clientY; });
+    boardEl.addEventListener('pointerup', (e) => {
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+      if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 'right' : 'left');
+      else move(dy > 0 ? 'down' : 'up');
+    });
+
+    undoBtn.addEventListener('click', () => {
+      if (!prevState) return;
+      grid = prevState.grid;
+      score = prevState.score;
+      prevState = null;
+      statusEl.classList.remove('show');
+      render();
+    });
+    newBtn.addEventListener('click', init);
+    retryBtn.addEventListener('click', init);
+    init();
+  </script>
+</body>
+</html>

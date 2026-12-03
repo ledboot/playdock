@@ -1,0 +1,172 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* PlayDock 3.0 — Field Aluminum Light Theme */
+:root {
+  color-scheme: light;
+  --background: #EEF1F5;
+  --foreground: #11161D;
+  --card: #FFFFFF;
+  --card-foreground: #11161D;
+  --popover: #FFFFFF;
+  --popover-foreground: #11161D;
+  --sidebar: #E4E9F0;
+  --primary: #E05200;
+  --primary-foreground: #FFFFFF;
+  --secondary: #DCE3EC;
+  --secondary-foreground: #11161D;
+  --muted: #E2E7EF;
+  --muted-foreground: #526071;
+  --accent: #D9E1EC;
+  --accent-foreground: #11161D;
+  --destructive: #DC2626;
+  --destructive-foreground: #FFFFFF;
+  --border: #CBD4E1;
+  --input: #CBD4E1;
+  --ring: #E05200;
+  --signal: #0D9488;
+  --amber: #D97706;
+  --stage: #0B0E12;
+  --radius: 0.75rem;
+}
+
+/* PlayDock 3.0 — Tactical Carbon × Signal Blaze Orange × Glacier Teal (Default) */
+.dark {
+  color-scheme: dark;
+  --background: #101317;
+  --foreground: #F2F5F8;
+  --card: #191E26;
+  --card-foreground: #F2F5F8;
+  --popover: #191E26;
+  --popover-foreground: #F2F5F8;
+  --sidebar: #14181E;
+  --primary: #FF6B1A;
+  --primary-foreground: #FFFFFF;
+  --secondary: #222933;
+  --secondary-foreground: #F2F5F8;
+  --muted: #1D232C;
+  --muted-foreground: #94A0B2;
+  --accent: #252D38;
+  --accent-foreground: #F2F5F8;
+  --destructive: #EF4444;
+  --destructive-foreground: #FFFFFF;
+  --border: #28313E;
+  --input: #28313E;
+  --ring: #FF7A2E;
+  --signal: #14C8B0;
+  --amber: #FFB020;
+  --stage: #090B0E;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-signal: var(--signal);
+  --color-amber: var(--amber);
+  --color-stage: var(--stage);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-body), 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display), 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  }
+
+  button:not(:disabled),
+  a[href],
+  select,
+  summary,
+  [role="button"] {
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  input,
+  textarea,
+  select {
+    touch-action: manipulation;
+  }
+
+  select option {
+    background-color: var(--card);
+    color: var(--foreground);
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* Tactile console surface grid accent */
+.deck-grid-bg {
+  background-image: radial-gradient(circle at 1px 1px, rgba(148, 160, 178, 0.08) 1px, transparent 0);
+  background-size: 20px 20px;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
