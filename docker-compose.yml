@@ -34,6 +34,12 @@ services:
       API_PORT: "8090"
       SANDBOX_PORT: "8091"
       SANDBOX_PUBLIC_URL: ${SANDBOX_PUBLIC_URL:-http://localhost:8096}
+      SITE_PUBLIC_URL: ${NEXT_PUBLIC_SITE_URL:-https://playdock.top}
+      GOOGLE_SITE_VERIFICATION: ${GOOGLE_SITE_VERIFICATION:-}
+      BING_SITE_VERIFICATION: ${BING_SITE_VERIFICATION:-}
+      ADSENSE_CLIENT_ID: ${ADSENSE_CLIENT_ID:-}
+      GA_MEASUREMENT_ID: ${GA_MEASUREMENT_ID:-}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-support@playdock.top}
       DATABASE_URL: postgres://${POSTGRES_USER:-playdock}:${POSTGRES_PASSWORD:-playdock_secret_2026}@playdock-postgres:5432/${POSTGRES_DB:-playdock}?sslmode=disable
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}

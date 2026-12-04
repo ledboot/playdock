@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { toast } from 'sonner';
-import type { Category, Game } from '@/lib/types';
+import type { Category, Game, SiteSettings } from '@/lib/types';
 import { api } from '@/lib/api';
 import { usePlayerStore } from '@/lib/player-store';
 import { formatPlayCountLocalized, localizeGame } from '@/lib/i18n/config';
@@ -17,19 +17,30 @@ import { CrazySidebar } from '@/components/portal/CrazySidebar';
 import { MobileBottomNav } from '@/components/portal/MobileBottomNav';
 import { GameCard, INPUT_MODE_ICON } from '@/components/portal/GameCard';
 import { ReportGameDialog } from '@/components/portal/ReportGameDialog';
+import { PortalFooter } from '@/components/portal/PortalFooter';
+import { AdSlot } from '@/components/monetization/AdSlot';
 
 gsap.registerPlugin(useGSAP);
+
+export interface GameFaqItem {
+  q: string;
+  a: string;
+}
 
 interface GameDetailClientProps {
   slug: string;
   initialGame: Game | null;
   initialRelated: Game[];
+  siteSettings?: SiteSettings;
+  faqs?: GameFaqItem[];
 }
 
 export function GameDetailClient({
   slug,
   initialGame,
   initialRelated,
+  siteSettings,
+  faqs = [],
 }: GameDetailClientProps) {
   const router = useRouter();
   const scopeRef = useRef<HTMLElement>(null);
@@ -339,7 +350,7 @@ export function GameDetailClient({
                   <>
                     <DockIcon name="chevron-right" className="h-3 w-3 opacity-60" />
                     <Link
-                      href={`/?category=${encodeURIComponent(game.categorySlug)}`}
+                      href={`/category/${encodeURIComponent(game.categorySlug)}`}
                       className="shrink-0 font-semibold hover:text-primary"
                     >
                       {loc.categoryName}
@@ -681,19 +692,16 @@ export function GameDetailClient({
                     className="rounded-2xl border border-border bg-card p-4 sm:p-6"
                   >
                     <div className="flex flex-wrap items-center gap-2">
-                      {loc.categoryName && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            router.push(`/?category=${encodeURIComponent(game.categorySlug || '')}`)
-                          }
-                          className="min-h-8 rounded-lg px-3 py-1 text-xs font-bold text-white active:scale-95"
+                      {loc.categoryName && game.categorySlug && (
+                        <Link
+                          href={`/category/${encodeURIComponent(game.categorySlug)}`}
+                          className="inline-flex min-h-8 items-center rounded-lg px-3 py-1 text-xs font-bold text-white transition-opacity hover:opacity-90 active:scale-95"
                           style={{
-                            backgroundColor: pickCategoryHardwareColor(game.categorySlug || ''),
+                            backgroundColor: pickCategoryHardwareColor(game.categorySlug),
                           }}
                         >
                           {loc.categoryName}
-                        </button>
+                        </Link>
                       )}
                       {game.mobileFriendly && (
                         <span className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-signal/15 px-3 py-1 text-xs font-bold text-signal">
@@ -745,24 +753,130 @@ export function GameDetailClient({
                     {loc.tags.length > 0 && (
                       <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-border pt-4">
                         {loc.tags.map((tag) => (
-                          <button
+                          <Link
                             key={tag}
-                            type="button"
-                            onClick={() => router.push(`/?tag=${encodeURIComponent(tag)}`)}
-                            className="min-h-8 rounded-lg border border-border bg-background px-3 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:border-primary hover:text-primary active:scale-95"
+                            href={`/?tag=${encodeURIComponent(tag)}`}
+                            className="inline-flex min-h-8 items-center rounded-lg border border-border bg-background px-3 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:border-primary hover:text-primary active:scale-95"
                           >
                             #{tag}
-                          </button>
+                          </Link>
                         ))}
                       </div>
                     )}
+
+                    {/* Hardware & Compatibility Specifications Grid */}
+                    <div className="mt-6 border-t border-border pt-5">
+                      <h2 className="font-display text-sm font-extrabold text-foreground sm:text-base">
+                        {dict.detail.infoHeading}
+                      </h2>
+                      <dl className="mt-3 grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-4">
+                        <div className="rounded-xl border border-border/80 bg-background/70 p-3">
+                          <dt className="text-muted-foreground">{dict.detail.developer}</dt>
+                          <dd className="mt-1 truncate font-semibold text-foreground">
+                            {game.developer}
+                          </dd>
+                        </div>
+                        <div className="rounded-xl border border-border/80 bg-background/70 p-3">
+                          <dt className="text-muted-foreground">{dict.detail.hostingMode}</dt>
+                          <dd className="mt-1 truncate font-semibold text-foreground">
+                            {game.sourceType === 'hosted'
+                              ? dict.detail.hostingSandbox
+                              : dict.detail.hostingExternal}
+                          </dd>
+                        </div>
+                        <div className="rounded-xl border border-border/80 bg-background/70 p-3">
+                          <dt className="text-muted-foreground">
+                            {isZh ? '设备兼容性' : 'Compatibility'}
+                          </dt>
+                          <dd className="mt-1 truncate font-semibold text-foreground">
+                            {game.mobileFriendly
+                              ? isZh
+                                ? '桌面 + 手机触屏'
+                                : 'Desktop + Touch'
+                              : isZh
+                                ? '桌面键鼠推荐'
+                                : 'Desktop Web'}
+                          </dd>
+                        </div>
+                        <div className="rounded-xl border border-border/80 bg-background/70 p-3">
+                          <dt className="text-muted-foreground">
+                            {isZh ? '安装与费用' : 'Access'}
+                          </dt>
+                          <dd className="mt-1 truncate font-semibold text-signal">
+                            {isZh ? '免费 · 免下载即玩' : 'Free · Instant Play'}
+                          </dd>
+                        </div>
+                      </dl>
+                    </div>
+
+                    {/* Quick Start Guide */}
+                    <div className="mt-6 border-t border-border pt-5">
+                      <h2 className="font-display text-sm font-extrabold text-foreground sm:text-base">
+                        {isZh ? `如何快速游玩《${loc.title}》` : `How to Play ${loc.title}`}
+                      </h2>
+                      <ol className="mt-2.5 list-decimal space-y-1.5 pl-5 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                        <li>
+                          {isZh
+                            ? '点击上方剧场画面直接载入游戏；手机端可点击「全屏开始游戏」解锁最佳视野。'
+                            : 'Launch right in the game stage above—mobile players can tap Play Fullscreen for edge-to-edge gameplay.'}
+                        </li>
+                        <li>
+                          {loc.controlsHint
+                            ? loc.controlsHint
+                            : isZh
+                              ? `支持 ${(game.inputModes || []).map((m) => dict.inputs[m] || m).join(' / ')} 操控。`
+                              : `Play using ${(game.inputModes || []).map((m) => dict.inputs[m] || m).join(', ')} controls.`}
+                        </li>
+                        <li>
+                          {isZh
+                            ? '随时点击星级给出评分，或点击「收藏」将游戏保存至首页个人书架。'
+                            : 'Rate your session with the star bar or click Favorite to pin this game to your personal shelf.'}
+                        </li>
+                      </ol>
+                    </div>
+
+                    {/* Game FAQ Accordion (matches FAQPage JSON-LD) */}
+                    {faqs.length > 0 && (
+                      <div className="mt-6 border-t border-border pt-5">
+                        <h2 className="font-display text-sm font-extrabold text-foreground sm:text-base">
+                          {isZh ? '游戏常见问题 (FAQ)' : 'Game FAQ'}
+                        </h2>
+                        <div className="mt-3 space-y-2">
+                          {faqs.map((item) => (
+                            <details
+                              key={item.q}
+                              className="group rounded-xl border border-border/80 bg-background/80 px-4 py-2.5 text-xs sm:text-sm"
+                            >
+                              <summary className="cursor-pointer list-none font-semibold text-foreground marker:hidden">
+                                <span className="flex items-center justify-between gap-3">
+                                  <span>{item.q}</span>
+                                  <DockIcon
+                                    name="chevron-right"
+                                    className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-open:rotate-90 group-open:text-primary"
+                                  />
+                                </span>
+                              </summary>
+                              <p className="mt-2 leading-relaxed text-muted-foreground">{item.a}</p>
+                            </details>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </article>
+
+                  {/* Policy-safe AdSense placement well below the interactive canvas */}
+                  <AdSlot
+                    enabled={Boolean(siteSettings?.adsenseEnabled && !isAnyFullscreen)}
+                    clientId={siteSettings?.adsenseClientId}
+                    slot={siteSettings?.adsenseSlotGameBottom}
+                    format="horizontal"
+                  />
                 </div>
 
                 {/* Right Discovery Rail: Widescreen Multi-Column Related Grid */}
                 <aside
                   data-theater-block="true"
-                  className="xl:col-span-3"
+                  className="space-y-5 xl:col-span-3"
                   aria-label={dict.detail.relatedHeading}
                 >
                   <div className="rounded-2xl border border-border bg-card p-3.5 sm:p-4">
@@ -781,9 +895,19 @@ export function GameDetailClient({
                       ))}
                     </div>
                   </div>
+
+                  <AdSlot
+                    enabled={Boolean(siteSettings?.adsenseEnabled && !isAnyFullscreen)}
+                    clientId={siteSettings?.adsenseClientId}
+                    slot={siteSettings?.adsenseSlotGameSidebar}
+                    format="rectangle"
+                    minHeightClass="min-h-[250px]"
+                  />
                 </aside>
               </div>
             )}
+
+            <PortalFooter categories={categories} />
           </div>
         </main>
       </div>

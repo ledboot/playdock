@@ -13,7 +13,9 @@ import (
 
 	"github.com/playdock/game-hub-backend/internal/auth"
 	"github.com/playdock/game-hub-backend/internal/config"
+	"github.com/playdock/game-hub-backend/internal/db"
 	"github.com/playdock/game-hub-backend/internal/healthcheck"
+	"github.com/playdock/game-hub-backend/internal/models"
 	"github.com/playdock/game-hub-backend/internal/server"
 	"github.com/playdock/game-hub-backend/internal/uploads"
 )
@@ -155,5 +157,63 @@ func TestExternalLinkAndIframeEmbedChecker(t *testing.T) {
 	}
 	if r := checker.CheckGame(ctx, "external", cspBlockedServer.URL); r.Status != "blocked" {
 		t.Fatalf("expected blocked for CSP frame-ancestors, got %+v", r)
+	}
+}
+
+func TestSiteSettingsNormalizationAndAdsTxt(t *testing.T) {
+	cfg := config.Config{
+		DefaultContactEmail: "ops@playdock.top",
+	}
+
+	norm, err := db.NormalizeSiteSettings(models.SiteSettings{
+		GscVerificationCode:  `<meta name="google-site-verification" content="AbCdEfGhIjKlMnOpQrStUvWxYz123456" />`,
+		BingVerificationCode: `<meta name="msvalidate.01" content="1234567890ABCDEF1234567890ABCDEF">`,
+		GscHtmlFileName:      `/google1234abcd5678ef.html`,
+		AdsenseClientId:      `pub-1234567890123456`,
+		AdsenseEnabled:       true,
+		AdsenseAutoAds:       true,
+		AdsenseSlotHomeTop:   `9876543210`,
+		GaMeasurementId:      `g-abc123def4`,
+		AdsTxtCustomLines:    "google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\nexample.com, 42, RESELLER",
+	}, cfg)
+	if err != nil {
+		t.Fatalf("unexpected normalization error: %v", err)
+	}
+
+	if norm.GscVerificationCode != "AbCdEfGhIjKlMnOpQrStUvWxYz123456" {
+		t.Fatalf("expected extracted GSC token, got %q", norm.GscVerificationCode)
+	}
+	if norm.BingVerificationCode != "1234567890ABCDEF1234567890ABCDEF" {
+		t.Fatalf("expected extracted Bing token, got %q", norm.BingVerificationCode)
+	}
+	if norm.GscHtmlFileName != "google1234abcd5678ef.html" || norm.GscHtmlFileContent != "google-site-verification: google1234abcd5678ef.html" {
+		t.Fatalf("unexpected GSC HTML file normalization: %+v", norm)
+	}
+	if norm.AdsenseClientId != "ca-pub-1234567890123456" {
+		t.Fatalf("expected ca- prefix normalization, got %q", norm.AdsenseClientId)
+	}
+	if norm.GaMeasurementId != "G-ABC123DEF4" {
+		t.Fatalf("expected uppercased GA4 ID, got %q", norm.GaMeasurementId)
+	}
+	if len(norm.IndexNowKey) != 32 {
+		t.Fatalf("expected generated 32-char IndexNow key, got %q", norm.IndexNowKey)
+	}
+	if norm.ContactEmail != "ops@playdock.top" {
+		t.Fatalf("expected fallback contact email, got %q", norm.ContactEmail)
+	}
+
+	adsTxt := db.BuildAdsTxt(norm)
+	lines := strings.Split(strings.TrimSpace(adsTxt), "\n")
+	if len(lines) != 2 {
+		t.Fatalf("expected deduplicated 2 ads.txt lines, got %d: %q", len(lines), adsTxt)
+	}
+	if lines[0] != "google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0" {
+		t.Fatalf("unexpected primary ads.txt line: %q", lines[0])
+	}
+
+	if _, err := db.NormalizeSiteSettings(models.SiteSettings{
+		AdsenseClientId: "ca-pub-invalid",
+	}, cfg); err == nil {
+		t.Fatal("expected error for invalid AdSense publisher ID")
 	}
 }

@@ -27,6 +27,7 @@ import {
   Smartphone,
   Sparkles,
   Trash2,
+  TrendingUp,
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -54,8 +55,9 @@ import { BrokenReportsPanel } from '@/components/admin/BrokenReportsPanel';
 import { CategoryManager } from '@/components/admin/CategoryManager';
 import { AuditLogList } from '@/components/admin/AuditLogList';
 import { GameDistributionPanel } from '@/components/admin/GameDistributionPanel';
+import { GrowthMonetizationPanel } from '@/components/admin/GrowthMonetizationPanel';
 
-type AdminTab = 'games' | 'gamedist' | 'reports' | 'categories' | 'logs';
+type AdminTab = 'games' | 'gamedist' | 'growth' | 'reports' | 'categories' | 'logs';
 
 const STATUS_BADGE: Record<GameStatus, { label: string; cls: string }> = {
   published: {
@@ -342,6 +344,11 @@ export default function AdminPage() {
       badge: stats?.gameDistCount,
     },
     {
+      id: 'growth',
+      label: locale === 'zh' ? 'SEO · GEO · 变现' : 'SEO & AdSense',
+      icon: TrendingUp,
+    },
+    {
       id: 'reports',
       label: dict.admin.tabReports,
       icon: Flag,
@@ -485,7 +492,11 @@ export default function AdminPage() {
                   ? locale === 'zh'
                     ? 'GameDistribution 片源库'
                     : 'GameDistribution Sync'
-                  : activeTab === 'reports'
+                  : activeTab === 'growth'
+                    ? locale === 'zh'
+                      ? 'SEO · GEO · 变现接入'
+                      : 'SEO, GEO & Monetization'
+                    : activeTab === 'reports'
                     ? dict.admin.titleReports
                     : activeTab === 'categories'
                       ? dict.admin.titleCategories
@@ -1203,6 +1214,8 @@ export default function AdminPage() {
           {activeTab === 'gamedist' && (
             <GameDistributionPanel onSynced={loadDashboard} />
           )}
+
+          {activeTab === 'growth' && <GrowthMonetizationPanel stats={stats} />}
 
           {activeTab === 'reports' && (
             <BrokenReportsPanel reports={reports} onRefresh={loadDashboard} />

@@ -256,7 +256,7 @@ export function CrazySidebar({
                 return (
                   <Link
                     key={cat.id}
-                    href={`/?category=${encodeURIComponent(cat.slug)}`}
+                    href={`/category/${encodeURIComponent(cat.slug)}`}
                     data-dock-active={isActive ? 'true' : undefined}
                     aria-label={isSlim ? loc.name : undefined}
                     aria-current={isActive ? 'page' : undefined}

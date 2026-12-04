@@ -4,32 +4,57 @@ import { getApiInternalUrl, getSiteUrl } from '@/lib/i18n/server';
 
 export const dynamic = 'force-dynamic';
 
+function buildEntry(
+  url: string,
+  zhUrl: string,
+  lastModified: Date,
+  changeFrequency: 'always' | 'hourly' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'never',
+  priority: number,
+): MetadataRoute.Sitemap[number] {
+  return {
+    url,
+    lastModified,
+    changeFrequency,
+    priority,
+    alternates: {
+      languages: {
+        en: url,
+        'zh-CN': zhUrl,
+      },
+    },
+  };
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl();
   const apiUrl = getApiInternalUrl();
+  const now = new Date();
 
   const entries: MetadataRoute.Sitemap = [
-    {
-      url: siteUrl,
-      lastModified: new Date(),
-      changeFrequency: 'daily',
-      priority: 1,
-    },
+    buildEntry(siteUrl, `${siteUrl}/?lang=zh`, now, 'daily', 1),
+    buildEntry(`${siteUrl}/about`, `${siteUrl}/about?lang=zh`, now, 'monthly', 0.5),
+    buildEntry(`${siteUrl}/privacy`, `${siteUrl}/privacy?lang=zh`, now, 'monthly', 0.4),
+    buildEntry(`${siteUrl}/terms`, `${siteUrl}/terms?lang=zh`, now, 'monthly', 0.4),
+    buildEntry(`${siteUrl}/contact`, `${siteUrl}/contact?lang=zh`, now, 'monthly', 0.5),
   ];
 
-  // Include public category pages
+  // Include dedicated crawlable category hub pages
   try {
     const catRes = await fetch(`${apiUrl}/api/categories`, { cache: 'no-store' });
     if (catRes.ok) {
       const catData = (await catRes.json()) as { items: Category[] };
       for (const cat of catData.items) {
         if (cat.publishedCount > 0) {
-          entries.push({
-            url: `${siteUrl}/?category=${encodeURIComponent(cat.slug)}`,
-            lastModified: new Date(cat.createdAt),
-            changeFrequency: 'weekly',
-            priority: 0.7,
-          });
+          const catUrl = `${siteUrl}/category/${encodeURIComponent(cat.slug)}`;
+          entries.push(
+            buildEntry(
+              catUrl,
+              `${catUrl}?lang=zh`,
+              new Date(cat.createdAt || now),
+              'daily',
+              0.85,
+            ),
+          );
         }
       }
     }
@@ -50,12 +75,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       totalPages = data.totalPages || 1;
       for (const game of data.items) {
         if (game.status === 'published') {
-          entries.push({
-            url: `${siteUrl}/games/${game.slug}`,
-            lastModified: new Date(game.updatedAt || game.createdAt),
-            changeFrequency: 'weekly',
-            priority: game.featured ? 0.9 : 0.8,
-          });
+          const gameUrl = `${siteUrl}/games/${encodeURIComponent(game.slug)}`;
+          entries.push(
+            buildEntry(
+              gameUrl,
+              `${gameUrl}?lang=zh`,
+              new Date(game.updatedAt || game.createdAt || now),
+              'weekly',
+              game.featured ? 0.9 : 0.8,
+            ),
+          );
         }
       }
       page++;

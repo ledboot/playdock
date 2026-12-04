@@ -57,6 +57,10 @@ func Connect(ctx context.Context, cfg config.Config) (*Store, error) {
 		pool.Close()
 		return nil, fmt.Errorf("数据库表初始化失败: %w", err)
 	}
+	if err := s.ensureDefaultSiteSettings(ctx, cfg); err != nil {
+		pool.Close()
+		return nil, fmt.Errorf("初始化站点 SEO/变现配置失败: %w", err)
+	}
 	if err := s.seedDefaults(ctx, cfg); err != nil {
 		pool.Close()
 		return nil, fmt.Errorf("初始化种子数据失败: %w", err)
@@ -172,9 +176,84 @@ func (s *Store) migrate(ctx context.Context) error {
 	ALTER TABLE games ADD COLUMN IF NOT EXISTS provider TEXT NOT NULL DEFAULT 'local';
 	ALTER TABLE games ADD COLUMN IF NOT EXISTS external_id TEXT NOT NULL DEFAULT '';
 	CREATE UNIQUE INDEX IF NOT EXISTS idx_games_provider_extid ON games(provider, external_id) WHERE external_id <> '';
+
+	CREATE TABLE IF NOT EXISTS site_settings (
+		id INT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+		payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+		updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+	);
 	`
 	_, err := s.Pool.Exec(ctx, schema)
 	return err
+}
+
+func (s *Store) enrichBuiltinGameDescriptions(ctx context.Context) error {
+	enriched := []struct {
+		slug, descZh, descEn, ctrlZh, ctrlEn string
+	}{
+		{
+			"neon-breaker",
+			"《星际霓虹弹球》将经典街机打砖块重塑为高帧率霓虹光效体验。玩家操控高能磁力反射板击碎多层装甲砖块，接住高速反弹的能量球并持续叠加高达 8 倍的连击倍率。随着关卡推进，砖块阵列会加入护盾核心与高速折射路线，考验微操预判与反弹角度控制。全作运行于 PlayDock 独立跨源安全沙箱，免下载即开即玩，全面适配桌面键鼠与移动端触屏拖拽。",
+			"Neon Breaker reimagines the classic arcade brick-breaker with crisp 60fps particle physics and reactive neon feedback. Steer your energy paddle to shatter multi-layer armored blocks, control steep edge rebounds, and chain consecutive hits up to an 8x combo multiplier without dropping the plasma ball. Designed for both precision desktop play and smooth touch dragging inside PlayDock's isolated HTML5 sandbox.",
+			"桌面端使用鼠标横向移动或键盘 A/D / 左右方向键控制挡板，空格键发球或暂停；手机端直接按住屏幕左右滑动追踪落点，建议通过挡板边缘微调反弹夹角。",
+			"Move your mouse, drag on touchscreen, or press A/D or Left/Right Arrow keys to steer the paddle. Press Space to launch the ball or restart, and use paddle edges to angle steep shots.",
+		},
+		{
+			"orbit-defender",
+			"《星海陨石防线》是一款快节奏 HTML5 太空弧线射击街机游戏。小行星带正高速逼近轨道补给站，你需要驾驶双联离子拦截机在密集弹道间灵活机动，自动锁定并粉碎分裂陨石群。每清完一波都会提升敌群密度与陨石下落速度，合理利用三格护盾缓冲并在战线外围扫清大体积岩核，才能刷新最高生存波次纪录。",
+			"Orbit Defender puts you at the helm of a twin-ion orbital interceptor guarding deep-space relay stations against relentless asteroid storms. Weave through fracturing rock waves with responsive lateral thrusters while your dual blasters auto-fire at incoming targets. Each cleared wave ramps up speed and density—protect your three shield bars and clear high-mass cores early to climb the wave leaderboard.",
+			"使用 WASD / 方向键 或 鼠标 / 触屏拖拽灵活移动战机位置，双联离子炮默认开启自动连射；优先击破靠前大型陨石以防碎片封锁走位。",
+			"Steer your interceptor with WASD, Arrow keys, mouse cursor, or touch drag while dual ion cannons auto-fire continuously. Prioritize large incoming asteroids early to keep evasion lanes clear.",
+		},
+		{
+			"pulse-2048",
+			"《数字合体 2048》采用高对比战术碳黑视觉与清脆手感调校，将经典 4×4 滑动合并规则带入零延迟网页端。每次滑动都会在棋盘空白处生成新数字，玩家需要将相同数值方块顺滑合并并一路推演合成 2048 甚至 4096。内置单步撤回容错与本地历史最高分记录，支持键盘方向键、WASD 与手机全向触屏手势。",
+			"Pulse 2048 pairs the timeless 4x4 number-merging puzzle with zero-latency tactile feedback, crisp high-contrast tiles, one-step undo recovery, and persistent local high-score tracking. Slide matching tiles together to build powers of two toward 2048 and beyond while keeping your highest corner tile anchored. Built for quick keyboard bursts or smooth mobile swipe sessions.",
+			"桌面端使用方向键或 WASD 向四个方向推动全部数字方块，支持 R 键快速重开与单步撤回；手机或平板端直接在棋盘区域上下左右滑动即可。",
+			"Use Arrow keys, WASD, or swipe in any direction on mouse or touchscreen to merge matching numbered tiles. Keep your highest value anchored in one corner and press R anytime for a fresh board.",
+		},
+		{
+			"hyper-snake",
+			"《像素贪吃蛇·超频版》以稳定 60fps 帧率重现街机贪吃蛇的纯粹乐趣，并新增「标准 / 超频」双速度档位与「边界穿墙」战术开关。在霓虹像素网格中精准规划转向路径，吞噬金色高能光球可获得双倍积分并触发加速成长，同时避免撞击自身不断延长的尾迹。适合键盘极速微操与午休短局挑战。",
+			"Hyper Snake delivers ultra-responsive 60fps retro arcade action with selectable Standard and Turbo speed tiers plus an optional wall-wrap toggle. Plot tight turns across the neon grid, collect golden energy orbs for bonus score multipliers, and manage your growing tail footprint without self-collision. Engineered for crisp keyboard input and repeatable high-score runs.",
+			"使用键盘方向键或 WASD 精确控制蛇头四向转弯，空格键开始或立即重开；开局前可切换超频速度与穿墙模式以匹配不同难度偏好。",
+			"Steer using Arrow keys or WASD, and press Space to start or instantly reset a run. Toggle Turbo speed and wall-wrap mode before launch to customize your risk-reward scoring strategy.",
+		},
+		{
+			"reflex-grid",
+			"《极速反应堆》是一款专为测试与训练视觉手速打造的 30 秒战术点击挑战。在 4×4 高亮矩阵中，蓝色目标核心与金色双倍能量核会随机瞬时闪现，你需要以最快速度完成精准点击并保持连击不断（最高可叠至 5 倍得分），同时绝对避开红色 X 干扰陷阱。对局结束将实时统计你的平均反应毫秒数与命中准确率。",
+			"Reflex Grid is a focused 30-second tactical target trainer that measures your live average reaction time in milliseconds. Lock onto flashing blue targets and high-value golden 2x bonus cores across a 4x4 matrix while avoiding red X trap cells. Consecutive clean hits boost your combo multiplier up to 5x, making every millisecond and click angle count on desktop or touch.",
+			"鼠标左键快速点按或手机触屏直接点击亮起的蓝色目标与金色双倍核心；遇到红色 X 陷阱格必须跳过以免断连扣分。",
+			"Click with mouse or tap directly on touchscreen whenever blue target cells or golden 2x bonus cores light up. Avoid red X trap cells to preserve your combo multiplier up to 5x.",
+		},
+		{
+			"memory-matrix",
+			"《深空记忆矩阵》是一款循序渐进的视觉空间短期记忆训练游戏。每个关卡开始时，星格矩阵会短暂点亮一组能量坐标并在 1.5 秒后熄灭，玩家需要依靠空间轮廓记忆准确还原所有亮起位置。关卡网格将从入门的 3×3 逐步扩展至高难度的 6×6，既适合日常专注力热身，也能在桌面和手机触屏上随时挑战。",
+			"Memory Matrix challenges your short-term visual-spatial recall with progressively larger starfield grids. Each stage illuminates a constellation pattern for 1.5 seconds before fading dark; reconstruct every highlighted cell from memory to advance from approachable 3x3 rounds up to demanding 6x6 matrices. Works effortlessly with mouse clicks or touch taps.",
+			"开局先集中注意力记住 1.5 秒内亮起的所有星格坐标轮廓，灯光熄灭后使用鼠标或触屏依次点按还原正确位置即可进入下一阶矩阵。",
+			"Study the illuminated star coordinates during the 1.5-second preview window, then click or tap every remembered cell after the lights fade to clear each stage.",
+		},
+	}
+
+	for _, g := range enriched {
+		_, _ = s.Pool.Exec(ctx,
+			`UPDATE games SET description = $1 WHERE slug = $2 AND length(description) < 140`,
+			g.descZh, g.slug,
+		)
+		_, _ = s.Pool.Exec(ctx,
+			`UPDATE games SET description_en = $1 WHERE slug = $2 AND length(description_en) < 220`,
+			g.descEn, g.slug,
+		)
+		_, _ = s.Pool.Exec(ctx,
+			`UPDATE games SET controls_hint = $1 WHERE slug = $2 AND length(controls_hint) < 60`,
+			g.ctrlZh, g.slug,
+		)
+		_, _ = s.Pool.Exec(ctx,
+			`UPDATE games SET controls_hint_en = $1 WHERE slug = $2 AND length(controls_hint_en) < 100`,
+			g.ctrlEn, g.slug,
+		)
+	}
+	return nil
 }
 
 func (s *Store) backfillEnglishTranslations(ctx context.Context) error {
@@ -273,6 +352,8 @@ func (s *Store) backfillEnglishTranslations(ctx context.Context) error {
 	// Upgrade built-in covers to HD generated key art where available
 	_, _ = s.Pool.Exec(ctx, `UPDATE games SET cover_url = '/covers/neon-breaker.jpg' WHERE slug = 'neon-breaker' AND cover_url = '/covers/neon-breaker.svg'`)
 	_, _ = s.Pool.Exec(ctx, `UPDATE games SET cover_url = '/covers/orbit-defender.jpg' WHERE slug = 'orbit-defender' AND cover_url = '/covers/orbit-defender.svg'`)
+
+	_ = s.enrichBuiltinGameDescriptions(ctx)
 
 	// Initial seed from GameDistribution if fewer than 12 GD games synced yet
 	var gdCount int

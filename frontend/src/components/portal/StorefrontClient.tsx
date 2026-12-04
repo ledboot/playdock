@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
-import type { Category, Game, InputMode } from '@/lib/types';
+import type { Category, Game, InputMode, SiteSettings } from '@/lib/types';
 import { api } from '@/lib/api';
 import { usePlayerStore } from '@/lib/player-store';
 import { localizeCategory, localizeGame } from '@/lib/i18n/config';
@@ -21,6 +21,8 @@ import { CrazySidebar, type QuickFeedMode } from '@/components/portal/CrazySideb
 import { MobileBottomNav } from '@/components/portal/MobileBottomNav';
 import { GameCard } from '@/components/portal/GameCard';
 import { RecentFavoritesShelf } from '@/components/portal/RecentFavoritesShelf';
+import { PortalFooter } from '@/components/portal/PortalFooter';
+import { AdSlot } from '@/components/monetization/AdSlot';
 
 gsap.registerPlugin(useGSAP);
 
@@ -129,6 +131,7 @@ interface StorefrontClientProps {
   initialQuery?: string;
   initialCategory?: string;
   initialTag?: string;
+  siteSettings?: SiteSettings;
 }
 
 export function StorefrontClient({
@@ -140,6 +143,7 @@ export function StorefrontClient({
   initialQuery = '',
   initialCategory = 'all',
   initialTag = '',
+  siteSettings,
 }: StorefrontClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -754,6 +758,13 @@ export function StorefrontClient({
               />
             )}
 
+            <AdSlot
+              enabled={siteSettings?.adsenseEnabled}
+              clientId={siteSettings?.adsenseClientId}
+              slot={siteSettings?.adsenseSlotHomeTop}
+              format="horizontal"
+            />
+
             {/* 4. Filter Bar & Full-Bleed Multi-Column Widescreen Game Wall */}
             <section aria-label={dict.home.footerHall}>
               <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -935,35 +946,111 @@ export function StorefrontClient({
               )}
             </section>
 
-            {/* Clean Player-Only Footer (No Admin Entry!) */}
-            <footer className="mt-12 border-t border-border pt-6 text-xs text-muted-foreground sm:mt-14">
-              <div className="flex flex-col items-center justify-between gap-3 text-center sm:flex-row sm:text-left">
-                <p>{dict.home.footerDesc} · PlayDock Deck &amp; GameDistribution</p>
-                <div className="flex items-center gap-4">
-                  <button
-                    type="button"
-                    onClick={() => applyFeedPreset('home')}
-                    className="py-1 font-semibold hover:text-foreground"
-                  >
-                    {dict.home.footerHall}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => applyFeedPreset('trending')}
-                    className="py-1 font-semibold hover:text-primary"
-                  >
-                    {isZh ? '飙升榜单' : 'Trending'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => applyFeedPreset('mobile')}
-                    className="py-1 font-semibold hover:text-signal"
-                  >
-                    {isZh ? '触屏专区' : 'Touch Ready'}
-                  </button>
+            {/* 5. Crawlable SEO/GEO Platform Overview & FAQ Section */}
+            {isPureHome && (
+              <section
+                aria-label={isZh ? '平台说明与常见问题' : 'Platform Overview & FAQ'}
+                className="mt-10 rounded-2xl border border-border/80 bg-card/70 p-5 sm:p-6"
+              >
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                  <div className="space-y-3 lg:col-span-5">
+                    <div className="inline-flex items-center gap-1.5 rounded-md bg-primary/15 px-2.5 py-1 font-mono text-[11px] font-bold text-primary">
+                      <DockIcon name="originals" className="h-3.5 w-3.5" />
+                      <span>{isZh ? '关于 PlayDock 游舱' : 'INSTANT BROWSER ARCADE'}</span>
+                    </div>
+                    <h2 className="font-display text-lg font-extrabold text-foreground sm:text-xl">
+                      {isZh
+                        ? '免下载、跨源沙箱隔离的 HTML5 & WebGL 游戏大厅'
+                        : 'Play Free HTML5 & WebGL Browser Games With Zero Downloads'}
+                    </h2>
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                      {isZh
+                        ? '游舱 PlayDock 汇聚原创街机微游与 GameDistribution 正版授权作品。每款托管游戏均运行于独立跨源安全沙箱，桌面端支持键鼠/手柄微操，移动端提供触屏专属适配。'
+                        : 'PlayDock brings together handcrafted arcade originals and licensed GameDistribution HTML5/WebGL hits in an isolated cross-origin sandbox. Jump straight into action, racing, shooting, and puzzle titles from desktop or mobile browsers.'}
+                    </p>
+                    {categories.filter((c) => c.publishedCount > 0).length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {categories
+                          .filter((c) => c.publishedCount > 0)
+                          .map((cat) => {
+                            const cLoc = localizeCategory(cat, locale);
+                            return (
+                              <Link
+                                key={cat.id}
+                                href={`/category/${encodeURIComponent(cat.slug)}`}
+                                className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
+                              >
+                                <span>{cLoc.name}</span>
+                                <span className="font-mono text-[10px] text-muted-foreground">
+                                  {cat.publishedCount}
+                                </span>
+                              </Link>
+                            );
+                          })}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-2.5 lg:col-span-7">
+                    <h3 className="font-display text-sm font-extrabold text-foreground">
+                      {isZh ? '玩家常见问题 (FAQ)' : 'Frequently Asked Questions'}
+                    </h3>
+                    {[
+                      {
+                        q: isZh
+                          ? '游舱 PlayDock 上的游戏需要下载安装或注册账号吗？'
+                          : 'Do I need to download files or create an account to play on PlayDock?',
+                        a: isZh
+                          ? '完全不需要。所有 HTML5 与 WebGL 游戏均在浏览器内核直接渲染，点击即可开玩，收藏夹与最近游玩记录保存在本地浏览器中。'
+                          : 'No downloads, plugins, or sign-ups are required. Every HTML5 and WebGL title launches instantly in your browser, while favorites and recent history are stored locally.',
+                      },
+                      {
+                        q: isZh
+                          ? '手机和平板触屏设备可以畅玩吗？'
+                          : 'Are PlayDock games compatible with mobile phones and touchscreens?',
+                        a: isZh
+                          ? '支持。您可在顶部筛选栏开启「仅看手机可玩」或选择「触屏操控」，页面也会根据游戏方向提示横屏或全屏游玩。'
+                          : 'Yes. Toggle the Mobile Ready filter or Touch controls option to browse touch-adapted games, complete with portrait/landscape guidance and fullscreen support.',
+                      },
+                      {
+                        q: isZh
+                          ? '什么是 PlayDock 跨源安全沙箱？'
+                          : 'How does PlayDock keep embedded browser games safe?',
+                        a: isZh
+                          ? '所有自研与托管 HTML5 游戏包均部署在独立跨源域名（sandbox.playdock.top），结合严格权限限制与定时外链可用性巡检，避免游戏脚本访问主站隐私数据。'
+                          : 'Self-hosted HTML5 bundles execute on an isolated cross-origin sandbox domain with strict iframe permissions and automated link health checks.',
+                      },
+                      {
+                        q: isZh
+                          ? '游戏遇到黑屏、卡顿或按键失灵怎么办？'
+                          : 'What should I do if a game fails to load or has broken controls?',
+                        a: isZh
+                          ? '在任意游戏剧场页控制栏点击「重载」或「报错反馈」，提交工单后会直达运营审核队列，我们也会用自动化巡检及时排查替换失效源。'
+                          : 'Use the Reload button or click Report Issue in the game theater control bar to send a ticket straight to our ops queue for rapid inspection.',
+                      },
+                    ].map((item) => (
+                      <details
+                        key={item.q}
+                        className="group rounded-xl border border-border/80 bg-background/80 px-4 py-3 text-xs sm:text-sm"
+                      >
+                        <summary className="cursor-pointer list-none font-semibold text-foreground marker:hidden">
+                          <span className="flex items-center justify-between gap-3">
+                            <span>{item.q}</span>
+                            <DockIcon
+                              name="chevron-right"
+                              className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-open:rotate-90 group-open:text-primary"
+                            />
+                          </span>
+                        </summary>
+                        <p className="mt-2 leading-relaxed text-muted-foreground">{item.a}</p>
+                      </details>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            </footer>
+              </section>
+            )}
+
+            <PortalFooter categories={categories} />
           </div>
         </main>
       </div>

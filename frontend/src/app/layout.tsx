@@ -4,7 +4,10 @@ import { ThemeProvider } from 'next-themes';
 import { Toaster } from 'sonner';
 import { getRequestLocale, getSiteUrl } from '@/lib/i18n/server';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { fetchSiteSettingsServer } from '@/lib/seo';
 import { LanguageProvider } from '@/components/i18n/LanguageProvider';
+import { ThirdPartyScripts } from '@/components/monetization/ThirdPartyScripts';
+import { CookieConsentBanner } from '@/components/portal/CookieConsentBanner';
 import './globals.css';
 
 export const viewport: Viewport = {
@@ -39,9 +42,23 @@ const fontMono = JetBrains_Mono({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = await getRequestLocale();
+  const [locale, siteSettings] = await Promise.all([
+    getRequestLocale(),
+    fetchSiteSettingsServer(),
+  ]);
   const dict = getDictionary(locale);
   const siteUrl = getSiteUrl();
+
+  const verificationOther: Record<string, string> = {};
+  if (siteSettings.bingVerificationCode) {
+    verificationOther['msvalidate.01'] = siteSettings.bingVerificationCode;
+  }
+  if (siteSettings.adsenseClientId) {
+    verificationOther['google-adsense-account'] = siteSettings.adsenseClientId;
+  }
+
+  const hasVerification =
+    Boolean(siteSettings.gscVerificationCode) || Object.keys(verificationOther).length > 0;
 
   return {
     metadataBase: new URL(siteUrl),
@@ -55,6 +72,16 @@ export async function generateMetadata(): Promise<Metadata> {
     authors: [{ name: 'PlayDock Studio' }],
     creator: 'PlayDock',
     publisher: 'PlayDock',
+    ...(hasVerification
+      ? {
+          verification: {
+            ...(siteSettings.gscVerificationCode
+              ? { google: siteSettings.gscVerificationCode }
+              : {}),
+            ...(Object.keys(verificationOther).length > 0 ? { other: verificationOther } : {}),
+          },
+        }
+      : {}),
     openGraph: {
       type: 'website',
       url: siteUrl,
@@ -84,7 +111,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const locale = await getRequestLocale();
+  const [locale, siteSettings] = await Promise.all([
+    getRequestLocale(),
+    fetchSiteSettingsServer(),
+  ]);
 
   return (
     <html
@@ -106,6 +136,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
           <LanguageProvider initialLocale={locale}>
             {children}
+            <CookieConsentBanner />
+            <ThirdPartyScripts settings={siteSettings} />
             <Toaster position="bottom-right" richColors closeButton />
           </LanguageProvider>
         </ThemeProvider>

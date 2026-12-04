@@ -16,7 +16,9 @@ import type {
   GameStatus,
   HealthCheckResult,
   HealthStatus,
+  IndexNowPingResult,
   ReportStatus,
+  SiteSettings,
   UploadBundleResponse,
   UploadCoverResponse,
 } from './types';
@@ -323,5 +325,27 @@ export const api = {
 
   listAuditLogs(limit = 60): Promise<{ items: AuditLog[] }> {
     return request(`/api/admin/audit-logs?limit=${limit}`);
+  },
+
+  // SEO, GEO & AdSense Settings
+  getSiteSettings(): Promise<SiteSettings> {
+    return request('/api/site-settings');
+  },
+
+  getAdminSiteSettings(): Promise<SiteSettings> {
+    return request('/api/admin/site-settings');
+  },
+
+  updateAdminSiteSettings(payload: SiteSettings): Promise<SiteSettings> {
+    return request('/api/admin/site-settings', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  pingIndexNow(): Promise<IndexNowPingResult> {
+    return request('/api/admin/seo/indexnow-ping', {
+      method: 'POST',
+    });
   },
 };

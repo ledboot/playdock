@@ -8,21 +8,27 @@ import (
 )
 
 type Config struct {
-	APIPort           string
-	SandboxPort       string
-	SandboxPublicURL  string
-	DatabaseURL       string
-	DataDir           string
-	BuiltinAssetsDir  string
-	UploadedGamesDir  string
-	UploadedCoversDir string
-	AdminUsername     string
-	AdminPassword     string
-	SessionSecret     string
-	AllowedOrigins    []string
-	MaxGameBundleMB   int64
-	MaxCoverImageMB   int64
-	IsProduction      bool
+	APIPort                 string
+	SandboxPort             string
+	SandboxPublicURL        string
+	SitePublicURL           string
+	DefaultGscVerification  string
+	DefaultBingVerification string
+	DefaultAdsenseClientID  string
+	DefaultGaMeasurementID  string
+	DefaultContactEmail     string
+	DatabaseURL             string
+	DataDir                 string
+	BuiltinAssetsDir        string
+	UploadedGamesDir        string
+	UploadedCoversDir       string
+	AdminUsername           string
+	AdminPassword           string
+	SessionSecret           string
+	AllowedOrigins          []string
+	MaxGameBundleMB         int64
+	MaxCoverImageMB         int64
+	IsProduction            bool
 }
 
 func envOr(key, fallback string) string {
@@ -54,22 +60,29 @@ func Load() Config {
 
 	sandboxPort := envOr("SANDBOX_PORT", "8091")
 	sandboxPublicURL := strings.TrimRight(envOr("SANDBOX_PUBLIC_URL", "http://localhost:"+sandboxPort), "/")
+	sitePublicURL := strings.TrimRight(envOr("SITE_PUBLIC_URL", envOr("NEXT_PUBLIC_SITE_URL", "https://playdock.top")), "/")
 
 	return Config{
-		APIPort:           envOr("API_PORT", "8090"),
-		SandboxPort:       sandboxPort,
-		SandboxPublicURL:  sandboxPublicURL,
-		DatabaseURL:       envOr("DATABASE_URL", "postgres://playdock:playdock_secret_2026@localhost:5433/playdock?sslmode=disable"),
-		DataDir:           dataDir,
-		BuiltinAssetsDir:  builtinDir,
-		UploadedGamesDir:  filepath.Join(dataDir, "uploads", "games"),
-		UploadedCoversDir: filepath.Join(dataDir, "uploads", "covers"),
-		AdminUsername:     envOr("ADMIN_USERNAME", "admin"),
-		AdminPassword:     envOr("ADMIN_PASSWORD", "admin123"),
-		SessionSecret:     envOr("SESSION_SECRET", "playdock-dev-session-secret-change-in-production"),
-		AllowedOrigins:    origins,
-		MaxGameBundleMB:   envInt64("MAX_GAME_BUNDLE_MB", 50),
-		MaxCoverImageMB:   envInt64("MAX_COVER_IMAGE_MB", 8),
-		IsProduction:      strings.EqualFold(os.Getenv("APP_ENV"), "production"),
+		APIPort:                 envOr("API_PORT", "8090"),
+		SandboxPort:             sandboxPort,
+		SandboxPublicURL:        sandboxPublicURL,
+		SitePublicURL:           sitePublicURL,
+		DefaultGscVerification:  strings.TrimSpace(os.Getenv("GOOGLE_SITE_VERIFICATION")),
+		DefaultBingVerification: strings.TrimSpace(os.Getenv("BING_SITE_VERIFICATION")),
+		DefaultAdsenseClientID:  strings.TrimSpace(os.Getenv("ADSENSE_CLIENT_ID")),
+		DefaultGaMeasurementID:  strings.TrimSpace(os.Getenv("GA_MEASUREMENT_ID")),
+		DefaultContactEmail:     envOr("CONTACT_EMAIL", "support@playdock.top"),
+		DatabaseURL:             envOr("DATABASE_URL", "postgres://playdock:playdock_secret_2026@localhost:5433/playdock?sslmode=disable"),
+		DataDir:                 dataDir,
+		BuiltinAssetsDir:        builtinDir,
+		UploadedGamesDir:        filepath.Join(dataDir, "uploads", "games"),
+		UploadedCoversDir:       filepath.Join(dataDir, "uploads", "covers"),
+		AdminUsername:           envOr("ADMIN_USERNAME", "admin"),
+		AdminPassword:           envOr("ADMIN_PASSWORD", "admin123"),
+		SessionSecret:           envOr("SESSION_SECRET", "playdock-dev-session-secret-change-in-production"),
+		AllowedOrigins:          origins,
+		MaxGameBundleMB:         envInt64("MAX_GAME_BUNDLE_MB", 50),
+		MaxCoverImageMB:         envInt64("MAX_COVER_IMAGE_MB", 8),
+		IsProduction:            strings.EqualFold(os.Getenv("APP_ENV"), "production"),
 	}
 }

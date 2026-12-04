@@ -238,3 +238,29 @@ export interface UploadCoverResponse {
   filename: string;
   sizeBytes: number;
 }
+
+export interface SiteSettings {
+  gscVerificationCode: string;
+  gscHtmlFileName: string;
+  gscHtmlFileContent: string;
+  bingVerificationCode: string;
+  indexNowKey: string;
+  gaMeasurementId: string;
+  adsenseClientId: string;
+  adsenseEnabled: boolean;
+  adsenseAutoAds: boolean;
+  adsenseSlotHomeTop: string;
+  adsenseSlotCategoryTop: string;
+  adsenseSlotGameBottom: string;
+  adsenseSlotGameSidebar: string;
+  adsTxtCustomLines: string;
+  contactEmail: string;
+  updatedAt?: string;
+}
+
+export interface IndexNowPingResult {
+  submittedCount: number;
+  endpoint: string;
+  statusCode: number;
+  message: string;
+}

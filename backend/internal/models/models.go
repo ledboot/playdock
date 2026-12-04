@@ -239,3 +239,29 @@ type UploadCoverResponse struct {
 	Filename  string `json:"filename"`
 	SizeBytes int64  `json:"sizeBytes"`
 }
+
+type SiteSettings struct {
+	GscVerificationCode    string    `json:"gscVerificationCode"`
+	GscHtmlFileName        string    `json:"gscHtmlFileName"`
+	GscHtmlFileContent     string    `json:"gscHtmlFileContent"`
+	BingVerificationCode   string    `json:"bingVerificationCode"`
+	IndexNowKey            string    `json:"indexNowKey"`
+	GaMeasurementId        string    `json:"gaMeasurementId"`
+	AdsenseClientId        string    `json:"adsenseClientId"`
+	AdsenseEnabled         bool      `json:"adsenseEnabled"`
+	AdsenseAutoAds         bool      `json:"adsenseAutoAds"`
+	AdsenseSlotHomeTop     string    `json:"adsenseSlotHomeTop"`
+	AdsenseSlotCategoryTop string    `json:"adsenseSlotCategoryTop"`
+	AdsenseSlotGameBottom  string    `json:"adsenseSlotGameBottom"`
+	AdsenseSlotGameSidebar string    `json:"adsenseSlotGameSidebar"`
+	AdsTxtCustomLines      string    `json:"adsTxtCustomLines"`
+	ContactEmail           string    `json:"contactEmail"`
+	UpdatedAt              time.Time `json:"updatedAt"`
+}
+
+type IndexNowPingResult struct {
+	SubmittedCount int    `json:"submittedCount"`
+	Endpoint       string `json:"endpoint"`
+	StatusCode     int    `json:"statusCode"`
+	Message        string `json:"message"`
+}
