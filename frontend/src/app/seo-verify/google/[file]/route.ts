@@ -3,14 +3,18 @@ import { getApiInternalUrl } from '@/lib/i18n/server';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(request: NextRequest) {
-  const file = request.nextUrl.searchParams.get('file')?.trim() || '';
-  if (!file) {
+export async function GET(
+  _request: NextRequest,
+  { params }: { params: Promise<{ file: string }> },
+) {
+  const { file } = await params;
+  const cleanFile = file?.trim() || '';
+  if (!cleanFile) {
     return new NextResponse('Not Found', { status: 404 });
   }
   try {
     const res = await fetch(
-      `${getApiInternalUrl()}/api/seo/verify-google?file=${encodeURIComponent(file)}`,
+      `${getApiInternalUrl()}/api/seo/verify-google?file=${encodeURIComponent(cleanFile)}`,
       { cache: 'no-store' },
     );
     if (!res.ok) {

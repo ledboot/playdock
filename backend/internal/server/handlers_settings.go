@@ -130,6 +130,7 @@ func (a *API) handleAdminIndexNowPing(w http.ResponseWriter, r *http.Request) {
 	}
 
 	addURL(siteURL + "/")
+	addURL(siteURL + "/zh")
 	addURL(siteURL + "/about")
 	addURL(siteURL + "/privacy")
 	addURL(siteURL + "/terms")

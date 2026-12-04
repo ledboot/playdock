@@ -3,14 +3,18 @@ import { getApiInternalUrl } from '@/lib/i18n/server';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(request: NextRequest) {
-  const key = request.nextUrl.searchParams.get('key')?.trim() || '';
-  if (!key) {
+export async function GET(
+  _request: NextRequest,
+  { params }: { params: Promise<{ key: string }> },
+) {
+  const { key } = await params;
+  const cleanKey = key?.trim() || '';
+  if (!cleanKey) {
     return new NextResponse('Not Found', { status: 404 });
   }
   try {
     const res = await fetch(
-      `${getApiInternalUrl()}/api/seo/indexnow-key?key=${encodeURIComponent(key)}`,
+      `${getApiInternalUrl()}/api/seo/indexnow-key?key=${encodeURIComponent(cleanKey)}`,
       { cache: 'no-store' },
     );
     if (!res.ok) {

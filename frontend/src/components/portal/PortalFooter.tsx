@@ -140,7 +140,7 @@ export function PortalFooter({ categories = [] }: PortalFooterProps) {
             English
           </Link>
           <span>·</span>
-          <Link href="/?lang=zh" className="hover:text-foreground">
+          <Link href="/zh" className="hover:text-foreground">
             简体中文
           </Link>
         </div>

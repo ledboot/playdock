@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import type { Category, Game, GameListResponse } from '@/lib/types';
 import { localizeCategory, localizeGame } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
@@ -60,7 +61,9 @@ export async function generateMetadata({
         : `#${params.tag} Games`;
   }
 
-  const alternates = buildBilingualAlternates(canonicalPath, params.lang);
+  const headerStore = await headers();
+  const explicitLang = params.lang ?? headerStore.get('x-playdock-lang');
+  const alternates = buildBilingualAlternates(canonicalPath, explicitLang);
 
   return {
     title: params.category || params.tag ? title : { absolute: title },

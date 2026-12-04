@@ -37,9 +37,10 @@ export function buildBilingualAlternates(
   const siteUrl = getSiteUrl();
   const cleanPath = pathname === '/' ? '' : pathname.startsWith('/') ? pathname : `/${pathname}`;
   const enUrl = cleanPath ? `${siteUrl}${cleanPath}` : siteUrl;
+  // Next.js 15 resolveUrl strips query strings when pathname === '/', so the Chinese homepage uses /zh
   const zhUrl = cleanPath
     ? `${siteUrl}${cleanPath}${cleanPath.includes('?') ? '&' : '?'}lang=zh`
-    : `${siteUrl}/?lang=zh`;
+    : `${siteUrl}/zh`;
 
   const parsedLang = getExplicitLangParam(explicitLang);
 

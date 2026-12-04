@@ -31,7 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
 
   const entries: MetadataRoute.Sitemap = [
-    buildEntry(siteUrl, `${siteUrl}/?lang=zh`, now, 'daily', 1),
+    buildEntry(siteUrl, `${siteUrl}/zh`, now, 'daily', 1),
     buildEntry(`${siteUrl}/about`, `${siteUrl}/about?lang=zh`, now, 'monthly', 0.5),
     buildEntry(`${siteUrl}/privacy`, `${siteUrl}/privacy?lang=zh`, now, 'monthly', 0.4),
     buildEntry(`${siteUrl}/terms`, `${siteUrl}/terms?lang=zh`, now, 'monthly', 0.4),
