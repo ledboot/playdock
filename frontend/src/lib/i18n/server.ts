@@ -14,7 +14,8 @@ export async function getRequestLocale(explicitLang?: string | null): Promise<Lo
 }
 
 export function getSiteUrl(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3100').replace(/\/+$/, '');
+  const siteUrlKey = 'NEXT_PUBLIC_SITE_URL';
+  return (process.env[siteUrlKey] || 'http://localhost:3100').replace(/\/+$/, '');
 }
 
 export function getApiInternalUrl(): string {

@@ -40,6 +40,20 @@ docker compose logs -f backend frontend
 docker compose down
 ```
 
+## CI/CD 与 Yecaoyun 生产更新流程
+
+仓库已接入 GitHub Actions CI（[ci.yml](.github/workflows/ci.yml)），在推送到 `main` 分支后会自动完成：
+1. **Backend (Go 1.26 + PostgreSQL 16)**：`gofmt`、`go mod tidy`、`go vet`、`go test -race` 与实时数据库/沙箱冒烟测试；
+2. **Frontend (Next.js 15 + TypeScript)**：`npm ci`、`npm run typecheck`、`npm run build` 与站点图标校验；
+3. **Docker Images (GHCR)**：构建并推送多架构镜像 `ghcr.io/ledboot/playdock-backend:latest` 与 `ghcr.io/ledboot/playdock-frontend:latest`。
+
+更新 `yecaoyun` 线上服务时，先将改动提交并推送到远程 `main` 分支，再执行部署脚本等待 CI 构建成功后拉取 GHCR 镜像更新容器：
+
+```bash
+git push origin main
+./scripts/deploy-yecaoyun.sh
+```
+
 ## 目录结构
 
 ```text

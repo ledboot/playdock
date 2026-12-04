@@ -68,7 +68,6 @@ func (s *Store) ListCategories(ctx context.Context) ([]models.Category, error) {
 	return items, rows.Err()
 }
 
-
 func (s *Store) GetCategoryByID(ctx context.Context, id int64) (*models.Category, error) {
 	var c models.Category
 	err := s.Pool.QueryRow(ctx, `
@@ -974,7 +973,6 @@ func (s *Store) ListReports(ctx context.Context, statusFilter string) ([]models.
 	return items, rows.Err()
 }
 
-
 func (s *Store) UpdateReport(ctx context.Context, id int64, input models.UpdateReportInput, actor string) (*models.GameReport, error) {
 	if input.Status != "open" && input.Status != "resolved" && input.Status != "dismissed" {
 		return nil, errors.New("无效的工单状态")
@@ -1077,4 +1075,3 @@ func (s *Store) ListAuditLogs(ctx context.Context, limit int) ([]models.AuditLog
 	}
 	return items, rows.Err()
 }
-

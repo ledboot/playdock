@@ -8,21 +8,21 @@ import (
 )
 
 type Config struct {
-	APIPort          string
-	SandboxPort      string
-	SandboxPublicURL string
-	DatabaseURL      string
-	DataDir          string
-	BuiltinAssetsDir string
-	UploadedGamesDir string
+	APIPort           string
+	SandboxPort       string
+	SandboxPublicURL  string
+	DatabaseURL       string
+	DataDir           string
+	BuiltinAssetsDir  string
+	UploadedGamesDir  string
 	UploadedCoversDir string
-	AdminUsername    string
-	AdminPassword    string
-	SessionSecret    string
-	AllowedOrigins   []string
-	MaxGameBundleMB  int64
-	MaxCoverImageMB  int64
-	IsProduction     bool
+	AdminUsername     string
+	AdminPassword     string
+	SessionSecret     string
+	AllowedOrigins    []string
+	MaxGameBundleMB   int64
+	MaxCoverImageMB   int64
+	IsProduction      bool
 }
 
 func envOr(key, fallback string) string {

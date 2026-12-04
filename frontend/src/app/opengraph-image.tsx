@@ -21,29 +21,30 @@ export default function OpenGraphImage() {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-          <div
-            style={{
-              width: 60,
-              height: 60,
-              borderRadius: 12,
-              background: '#14181E',
-              border: '3px solid #EEF2F6',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <div
-              style={{
-                width: 0,
-                height: 0,
-                borderTop: '13px solid transparent',
-                borderBottom: '13px solid transparent',
-                borderLeft: '22px solid #FF6B1A',
-                marginLeft: 4,
-              }}
+          <svg width="60" height="60" viewBox="2 2 60 60" fill="none">
+            <polygon
+              points="12,4 52,4 60,12 60,52 52,60 12,60 4,52 4,12"
+              fill="#14181E"
+              stroke="#2A3340"
+              strokeWidth="1.5"
             />
-          </div>
+            <path
+              d="M11 28V14L17 8H47L53 14V21L49 18.5V15.5L45.5 12H18.5L15 15.5V28H11Z"
+              fill="#EEF2F6"
+            />
+            <polygon points="18,16 22,14 22,45 18,43" fill="#D44D05" />
+            <polygon points="36,39 46,33 46,44 44,46 36,46" fill="#FF6B1A" />
+            <path
+              d="M22 14H36L56 26.5L32 41H27V46H22V14ZM28 21.5V33.5L41 26.5L28 21.5Z"
+              fill="#FF6B1A"
+            />
+            <path
+              d="M10 33L13.5 30H16V45.5L18.5 48H25L31 42.5V40H39L41 42V45.5L43.5 48H48V32.5L51 30.5L54 33.5V51L48 57H16L10 51V33Z"
+              fill="#EEF2F6"
+            />
+            <circle cx="32" cy="52" r="3.4" fill="#14C8B0" fillOpacity="0.28" />
+            <circle cx="32" cy="52" r="2" fill="#14C8B0" />
+          </svg>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <span style={{ fontSize: 30, fontWeight: 800, letterSpacing: '-0.02em', color: '#F2F5F8' }}>
               PLAYDOCK
