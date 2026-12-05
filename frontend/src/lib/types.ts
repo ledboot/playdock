@@ -218,10 +218,11 @@ export interface AuditLog {
 export interface AdminSession {
   authenticated: boolean;
   username?: string;
-  devHint?: {
-    username: string;
-    passwordHint: string;
-  };
+}
+
+export interface AdminSecuritySettings {
+  adminPath: string;
+  updatedAt?: string;
 }
 
 export interface UploadBundleResponse {

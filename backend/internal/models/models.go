@@ -265,3 +265,8 @@ type IndexNowPingResult struct {
 	StatusCode     int    `json:"statusCode"`
 	Message        string `json:"message"`
 }
+
+type AdminSecuritySettings struct {
+	AdminPath string    `json:"adminPath"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}

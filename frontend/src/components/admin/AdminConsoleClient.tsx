@@ -17,6 +17,7 @@ import {
   FolderKanban,
   Gamepad2,
   Globe,
+  KeyRound,
   Loader2,
   LogOut,
   Menu,
@@ -56,8 +57,9 @@ import { CategoryManager } from '@/components/admin/CategoryManager';
 import { AuditLogList } from '@/components/admin/AuditLogList';
 import { GameDistributionPanel } from '@/components/admin/GameDistributionPanel';
 import { GrowthMonetizationPanel } from '@/components/admin/GrowthMonetizationPanel';
+import { SecuritySettingsPanel } from '@/components/admin/SecuritySettingsPanel';
 
-type AdminTab = 'games' | 'gamedist' | 'growth' | 'reports' | 'categories' | 'logs';
+type AdminTab = 'games' | 'gamedist' | 'growth' | 'security' | 'reports' | 'categories' | 'logs';
 
 const STATUS_BADGE: Record<GameStatus, { label: string; cls: string }> = {
   published: {
@@ -95,7 +97,7 @@ const HEALTH_BADGE: Record<HealthStatus, { label: string; cls: string }> = {
 
 const ADMIN_PAGE_SIZE = 15;
 
-export default function AdminPage() {
+export function AdminConsoleClient({ adminSlug }: { adminSlug: string }) {
   const { locale, dict } = useI18n();
   const [session, setSession] = useState<AdminSession | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
@@ -320,7 +322,6 @@ export default function AdminPage() {
   if (!session?.authenticated) {
     return (
       <AdminLoginView
-        devHint={session?.devHint}
         onLoggedIn={(username) => {
           setSession({ authenticated: true, username });
           toast.success(dict.admin.welcomeBack(username));
@@ -347,6 +348,11 @@ export default function AdminPage() {
       id: 'growth',
       label: locale === 'zh' ? 'SEO · GEO · 变现' : 'SEO & AdSense',
       icon: TrendingUp,
+    },
+    {
+      id: 'security',
+      label: locale === 'zh' ? '后台安全入口' : 'Security & Path',
+      icon: KeyRound,
     },
     {
       id: 'reports',
@@ -428,6 +434,12 @@ export default function AdminPage() {
       </div>
 
       <div className="space-y-1.5 border-t border-border p-3">
+        <div className="rounded-lg border border-border/70 bg-background/70 px-3 py-1.5 text-[11px] text-muted-foreground">
+          <div className="font-semibold text-foreground">
+            {locale === 'zh' ? '当前安全入口' : 'Active Entry'}
+          </div>
+          <div className="mt-0.5 truncate font-mono text-[#14C8B0]">/{adminSlug}</div>
+        </div>
         <Link
           href="/"
           className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-foreground hover:bg-muted"
@@ -496,7 +508,11 @@ export default function AdminPage() {
                     ? locale === 'zh'
                       ? 'SEO · GEO · 变现接入'
                       : 'SEO, GEO & Monetization'
-                    : activeTab === 'reports'
+                    : activeTab === 'security'
+                      ? locale === 'zh'
+                        ? '后台安全入口设置'
+                        : 'Admin Entry Security'
+                      : activeTab === 'reports'
                     ? dict.admin.titleReports
                     : activeTab === 'categories'
                       ? dict.admin.titleCategories
@@ -1216,6 +1232,8 @@ export default function AdminPage() {
           )}
 
           {activeTab === 'growth' && <GrowthMonetizationPanel stats={stats} />}
+
+          {activeTab === 'security' && <SecuritySettingsPanel currentSlug={adminSlug} />}
 
           {activeTab === 'reports' && (
             <BrokenReportsPanel reports={reports} onRefresh={loadDashboard} />

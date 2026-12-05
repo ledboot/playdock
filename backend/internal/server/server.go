@@ -68,6 +68,7 @@ func (a *API) registerRoutes() {
 	a.mux.HandleFunc("GET /api/seo/ads-txt", a.handlePublicAdsTxt)
 	a.mux.HandleFunc("GET /api/seo/verify-google", a.handlePublicVerifyGoogle)
 	a.mux.HandleFunc("GET /api/seo/indexnow-key", a.handlePublicIndexNowKey)
+	a.mux.HandleFunc("GET /internal/verify-admin-slug", a.handleInternalVerifyAdminSlug)
 
 	// Admin Auth
 	a.mux.HandleFunc("GET /api/admin/session", a.handleAdminSession)
@@ -78,6 +79,8 @@ func (a *API) registerRoutes() {
 	a.mux.Handle("GET /api/admin/stats", a.requireAdmin(http.HandlerFunc(a.handleAdminStats)))
 	a.mux.Handle("GET /api/admin/site-settings", a.requireAdmin(http.HandlerFunc(a.handleAdminGetSiteSettings)))
 	a.mux.Handle("PUT /api/admin/site-settings", a.requireAdmin(http.HandlerFunc(a.handleAdminUpdateSiteSettings)))
+	a.mux.Handle("GET /api/admin/security-settings", a.requireAdmin(http.HandlerFunc(a.handleAdminGetSecuritySettings)))
+	a.mux.Handle("PUT /api/admin/security-settings", a.requireAdmin(http.HandlerFunc(a.handleAdminUpdateSecuritySettings)))
 	a.mux.Handle("POST /api/admin/seo/indexnow-ping", a.requireAdmin(http.HandlerFunc(a.handleAdminIndexNowPing)))
 	a.mux.Handle("GET /api/admin/audit-logs", a.requireAdmin(http.HandlerFunc(a.handleAdminAuditLogs)))
 	a.mux.Handle("GET /api/admin/games", a.requireAdmin(http.HandlerFunc(a.handleAdminGames)))

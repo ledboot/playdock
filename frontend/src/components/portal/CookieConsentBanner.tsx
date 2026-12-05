@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useI18n } from '@/components/i18n/LanguageProvider';
 import { DockIcon } from '@/components/icons/PlayDockIcons';
+import { isPublicPortalPathname } from '@/lib/public-routes';
 import {
   CONSENT_CHANGE_EVENT,
   CONSENT_STORAGE_KEY,
@@ -16,10 +17,10 @@ export function CookieConsentBanner() {
   const isZh = locale === 'zh';
   const [visible, setVisible] = useState(false);
 
-  const isAdminRoute = pathname?.startsWith('/admin') ?? false;
+  const isPublicRoute = isPublicPortalPathname(pathname);
 
   useEffect(() => {
-    if (isAdminRoute) {
+    if (!isPublicRoute) {
       setVisible(false);
       return;
     }
@@ -31,7 +32,7 @@ export function CookieConsentBanner() {
     } catch {
       setVisible(false);
     }
-  }, [isAdminRoute]);
+  }, [isPublicRoute]);
 
   function saveConsent(choice: 'accepted' | 'essential') {
     try {
@@ -43,7 +44,7 @@ export function CookieConsentBanner() {
     setVisible(false);
   }
 
-  if (!visible || isAdminRoute) {
+  if (!visible || !isPublicRoute) {
     return null;
   }
 

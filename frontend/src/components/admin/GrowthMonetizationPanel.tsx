@@ -361,8 +361,8 @@ export function GrowthMonetizationPanel({ stats }: { stats: AdminStats | null })
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
               {isZh
-                ? '管理后台 /admin 永不加载广告脚本；游戏剧场全屏模式下自动隐藏广告位以防误触违规。'
-                : 'AdSense scripts never load on /admin and manual slots stay well clear of game iframes.'}
+                ? '管理后台永不加载广告脚本；游戏剧场全屏模式下自动隐藏广告位以防误触违规。'
+                : 'AdSense scripts never load in the admin console and manual slots stay well clear of game iframes.'}
             </p>
           </div>
 

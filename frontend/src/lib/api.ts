@@ -1,4 +1,5 @@
 import type {
+  AdminSecuritySettings,
   AdminSession,
   AdminStats,
   AuditLog,
@@ -346,6 +347,18 @@ export const api = {
   pingIndexNow(): Promise<IndexNowPingResult> {
     return request('/api/admin/seo/indexnow-ping', {
       method: 'POST',
+    });
+  },
+
+  // Admin Security Entry Path
+  getAdminSecuritySettings(): Promise<AdminSecuritySettings> {
+    return request('/api/admin/security-settings');
+  },
+
+  updateAdminSecuritySettings(adminPath: string): Promise<AdminSecuritySettings> {
+    return request('/api/admin/security-settings', {
+      method: 'PUT',
+      body: JSON.stringify({ adminPath }),
     });
   },
 };

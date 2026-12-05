@@ -2,8 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Gamepad2, Lock, ShieldCheck } from 'lucide-react';
-import type { AdminSession } from '@/lib/types';
+import { ArrowLeft, Gamepad2, Lock } from 'lucide-react';
 import { api } from '@/lib/api';
 import { FloatingLabelInput } from '@/components/spectrumui/floating-label-input';
 import { LoadingButton } from '@/components/spectrumui/loading-button';
@@ -12,13 +11,12 @@ import { LanguageToggle } from '@/components/portal/LanguageToggle';
 import { useI18n } from '@/components/i18n/LanguageProvider';
 
 interface AdminLoginViewProps {
-  devHint?: AdminSession['devHint'];
   onLoggedIn: (username: string) => void;
 }
 
-export function AdminLoginView({ devHint, onLoggedIn }: AdminLoginViewProps) {
+export function AdminLoginView({ onLoggedIn }: AdminLoginViewProps) {
   const { dict } = useI18n();
-  const [username, setUsername] = useState(devHint?.username ?? 'admin');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -69,11 +67,12 @@ export function AdminLoginView({ devHint, onLoggedIn }: AdminLoginViewProps) {
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+          <form onSubmit={handleSubmit} autoComplete="off" className="mt-6 space-y-5">
             <FloatingLabelInput
               id="admin-username"
+              name="pd_operator"
               label={dict.admin.username}
-              autoComplete="username"
+              autoComplete="off"
               required
               value={username}
               onChange={(e) => setUsername(e.target.value)}
@@ -81,9 +80,10 @@ export function AdminLoginView({ devHint, onLoggedIn }: AdminLoginViewProps) {
 
             <FloatingLabelInput
               id="admin-password"
+              name="pd_credential"
               label={dict.admin.password}
               type="password"
-              autoComplete="current-password"
+              autoComplete="new-password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -103,32 +103,6 @@ export function AdminLoginView({ devHint, onLoggedIn }: AdminLoginViewProps) {
               <span>{submitting ? dict.admin.verifying : dict.admin.signIn}</span>
             </LoadingButton>
           </form>
-
-          {devHint && (
-            <div className="mt-5 rounded-xl border border-border bg-background p-3.5 text-xs text-muted-foreground">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
-                  <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
-                  {dict.admin.devCredsTitle}
-                </span>
-                {devHint.passwordHint === 'admin123' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setUsername(devHint.username);
-                      setPassword('admin123');
-                    }}
-                    className="font-semibold text-primary hover:underline"
-                  >
-                    {dict.admin.quickFill}
-                  </button>
-                )}
-              </div>
-              <p className="mt-1.5 font-mono">
-                {devHint.username} / {devHint.passwordHint}
-              </p>
-            </div>
-          )}
         </div>
       </div>
     </div>

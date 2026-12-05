@@ -217,3 +217,47 @@ func TestSiteSettingsNormalizationAndAdsTxt(t *testing.T) {
 		t.Fatal("expected error for invalid AdSense publisher ID")
 	}
 }
+
+func TestValidateAdminPathAndSecurityRules(t *testing.T) {
+	validCases := []struct {
+		input string
+		want  string
+	}{
+		{"2891a0ca", "2891a0ca"},
+		{"/2891a0ca/", "2891a0ca"},
+		{"ops-deck_9f3a", "ops-deck_9f3a"},
+	}
+	for _, tc := range validCases {
+		got, err := db.ValidateAdminPath(tc.input)
+		if err != nil {
+			t.Fatalf("expected valid path for %q, got error: %v", tc.input, err)
+		}
+		if got != tc.want {
+			t.Fatalf("expected %q, got %q", tc.want, got)
+		}
+	}
+
+	invalidCases := []string{
+		"",
+		"admin",
+		"/ADMIN/",
+		"wp-admin",
+		"login",
+		"games",
+		"zh",
+		"abc12",
+		"has/slash",
+		"dot.html",
+	}
+	for _, raw := range invalidCases {
+		if _, err := db.ValidateAdminPath(raw); err == nil {
+			t.Fatalf("expected rejection for invalid or reserved admin path %q", raw)
+		}
+	}
+
+	// Ensure ads.txt comment does not disclose /admin
+	adsTxt := db.BuildAdsTxt(models.SiteSettings{})
+	if strings.Contains(adsTxt, "/admin") {
+		t.Fatalf("expected ads.txt fallback not to mention /admin, got %q", adsTxt)
+	}
+}

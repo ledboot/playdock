@@ -10,12 +10,11 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/admin', '/admin/', '/api/'],
+        disallow: ['/api/'],
       },
       {
         userAgent: ['Googlebot', 'Mediapartners-Google', 'AdsBot-Google', 'Bingbot'],
         allow: '/',
-        disallow: ['/admin', '/admin/'],
       },
       {
         userAgent: [
@@ -28,7 +27,7 @@ export default function robots(): MetadataRoute.Robots {
           'Applebot-Extended',
         ],
         allow: '/',
-        disallow: ['/admin', '/admin/', '/api/'],
+        disallow: ['/api/'],
       },
     ],
     sitemap: `${siteUrl}/sitemap.xml`,

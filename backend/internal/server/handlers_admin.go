@@ -19,18 +19,7 @@ func (a *API) handleAdminSession(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
-	resp := map[string]any{"authenticated": false}
-	if !a.cfg.IsProduction {
-		hint := "请使用 .env 配置的密码"
-		if a.cfg.AdminPassword == "admin123" {
-			hint = "admin123"
-		}
-		resp["devHint"] = map[string]string{
-			"username":     a.cfg.AdminUsername,
-			"passwordHint": hint,
-		}
-	}
-	writeJSON(w, http.StatusOK, resp)
+	writeJSON(w, http.StatusOK, map[string]any{"authenticated": false})
 }
 
 func (a *API) handleAdminLogin(w http.ResponseWriter, r *http.Request) {

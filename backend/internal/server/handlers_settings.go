@@ -224,3 +224,35 @@ func (a *API) handleAdminIndexNowPing(w http.ResponseWriter, r *http.Request) {
 
 	writeJSON(w, http.StatusOK, result)
 }
+
+func (a *API) handleInternalVerifyAdminSlug(w http.ResponseWriter, r *http.Request) {
+	slug := strings.TrimSpace(r.URL.Query().Get("slug"))
+	valid := a.store.VerifyAdminPath(r.Context(), slug)
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, map[string]bool{"valid": valid})
+}
+
+func (a *API) handleAdminGetSecuritySettings(w http.ResponseWriter, r *http.Request) {
+	sec, err := a.store.GetAdminSecuritySettings(r.Context())
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "读取后台安全入口配置失败")
+		return
+	}
+	writeJSON(w, http.StatusOK, sec)
+}
+
+func (a *API) handleAdminUpdateSecuritySettings(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		AdminPath string `json:"adminPath"`
+	}
+	if err := decodeJSON(r, &body); err != nil {
+		writeError(w, http.StatusBadRequest, "请求格式无效")
+		return
+	}
+	updated, err := a.store.UpdateAdminPath(r.Context(), body.AdminPath, adminActor(r))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, updated)
+}

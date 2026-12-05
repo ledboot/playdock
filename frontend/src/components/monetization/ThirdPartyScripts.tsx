@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import Script from 'next/script';
 import type { SiteSettings } from '@/lib/types';
+import { isPublicPortalPathname } from '@/lib/public-routes';
 
 export const CONSENT_STORAGE_KEY = 'playdock_consent_v1';
 export const CONSENT_CHANGE_EVENT = 'playdock-consent-change';
@@ -29,17 +30,17 @@ function syncAdsenseConsentFlag() {
 
 export function ThirdPartyScripts({ settings }: { settings: SiteSettings }) {
   const pathname = usePathname();
-  const isAdminRoute = pathname?.startsWith('/admin') ?? false;
+  const isPublicRoute = isPublicPortalPathname(pathname);
 
   useEffect(() => {
-    if (isAdminRoute) return;
+    if (!isPublicRoute) return;
     syncAdsenseConsentFlag();
     const onChange = () => syncAdsenseConsentFlag();
     window.addEventListener(CONSENT_CHANGE_EVENT, onChange);
     return () => window.removeEventListener(CONSENT_CHANGE_EVENT, onChange);
-  }, [isAdminRoute]);
+  }, [isPublicRoute]);
 
-  if (isAdminRoute) {
+  if (!isPublicRoute) {
     return null;
   }
 

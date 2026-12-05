@@ -3,6 +3,7 @@ package db
 import (
 	"context"
 	"crypto/rand"
+	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -25,7 +26,59 @@ var (
 	reGaMeasurement  = regexp.MustCompile(`^(G|GT|AW)-[A-Z0-9]{4,20}$`)
 	reAdSlotDigits   = regexp.MustCompile(`^\d{6,20}$`)
 	reVerificationId = regexp.MustCompile(`^[A-Za-z0-9_-]{8,128}$`)
+	reAdminPath      = regexp.MustCompile(`^[a-zA-Z0-9_-]{6,64}$`)
 )
+
+var reservedAdminSlugs = map[string]bool{
+	"admin": true, "administrator": true, "adm": true, "login": true,
+	"signin": true, "logout": true, "auth": true, "dashboard": true,
+	"console": true, "manage": true, "manager": true, "panel": true,
+	"cpanel": true, "wp-admin": true, "wp-login": true, "backend": true,
+	"root": true, "superuser": true, "sysadmin": true, "user": true,
+	"users": true, "system": true, "config": true, "settings": true,
+	"api": true, "internal": true, "games": true, "game": true,
+	"category": true, "categories": true, "about": true, "privacy": true,
+	"terms": true, "contact": true, "zh": true, "en": true,
+	"uploads": true, "covers": true, "hosted-games": true, "brand": true,
+	"seo-verify": true, "_next": true, "static": true, "public": true,
+	"assets": true, "favicon": true, "robots": true, "sitemap": true,
+	"ads": true, "llms": true, "llms-full": true, "opengraph-image": true,
+	"icon": true, "apple-icon": true,
+}
+
+func generateAdminPath() string {
+	for i := 0; i < 5; i++ {
+		buf := make([]byte, 4)
+		if _, err := rand.Read(buf); err != nil {
+			return fmt.Sprintf("%08x", time.Now().UnixNano()&0xffffffff)
+		}
+		candidate := hex.EncodeToString(buf)
+		if !reservedAdminSlugs[candidate] {
+			return candidate
+		}
+	}
+	return fmt.Sprintf("%08x", time.Now().UnixNano()&0xffffffff)
+}
+
+func ValidateAdminPath(raw string) (string, error) {
+	clean := strings.Trim(strings.TrimSpace(raw), "/")
+	if !reAdminPath.MatchString(clean) {
+		return "", errors.New("后台安全路径必须为 6-64 位字母、数字、短横线(-)或下划线(_)")
+	}
+	if reservedAdminSlugs[strings.ToLower(clean)] {
+		return "", errors.New("该路径为系统保留路由或常见扫描词，请使用随机或高区分度路径")
+	}
+	return clean, nil
+}
+
+func resolveInitialAdminPath(cfg config.Config) string {
+	if cfg.DefaultAdminInitialPath != "" {
+		if valid, err := ValidateAdminPath(cfg.DefaultAdminInitialPath); err == nil {
+			return valid
+		}
+	}
+	return generateAdminPath()
+}
 
 func generateIndexNowKey() string {
 	buf := make([]byte, 16)
@@ -142,7 +195,7 @@ func BuildAdsTxt(s models.SiteSettings) string {
 		lines = append(lines, primary)
 		seen[strings.ToLower(primary)] = true
 	} else {
-		lines = append(lines, "# PlayDock (playdock.top) ads.txt - Configure AdSense Publisher ID in /admin")
+		lines = append(lines, "# PlayDock (playdock.top) ads.txt")
 	}
 
 	if s.AdsTxtCustomLines != "" {
@@ -165,8 +218,9 @@ func BuildAdsTxt(s models.SiteSettings) string {
 
 func (s *Store) ensureDefaultSiteSettings(ctx context.Context, cfg config.Config) error {
 	var payloadBytes []byte
+	var adminPath string
 	var updatedAt time.Time
-	err := s.Pool.QueryRow(ctx, `SELECT payload, updated_at FROM site_settings WHERE id = 1`).Scan(&payloadBytes, &updatedAt)
+	err := s.Pool.QueryRow(ctx, `SELECT payload, admin_path, updated_at FROM site_settings WHERE id = 1`).Scan(&payloadBytes, &adminPath, &updatedAt)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
@@ -185,9 +239,10 @@ func (s *Store) ensureDefaultSiteSettings(ctx context.Context, cfg config.Config
 			}
 		}
 		raw, _ := json.Marshal(initial)
+		initPath := resolveInitialAdminPath(cfg)
 		_, execErr := s.Pool.Exec(ctx,
-			`INSERT INTO site_settings (id, payload, updated_at) VALUES (1, $1::jsonb, NOW()) ON CONFLICT (id) DO NOTHING`,
-			string(raw),
+			`INSERT INTO site_settings (id, payload, admin_path, updated_at) VALUES (1, $1::jsonb, $2, NOW()) ON CONFLICT (id) DO NOTHING`,
+			string(raw), initPath,
 		)
 		return execErr
 	}
@@ -201,7 +256,83 @@ func (s *Store) ensureDefaultSiteSettings(ctx context.Context, cfg config.Config
 		raw, _ := json.Marshal(stored)
 		_, _ = s.Pool.Exec(ctx, `UPDATE site_settings SET payload = $1::jsonb, updated_at = NOW() WHERE id = 1`, string(raw))
 	}
+
+	if strings.TrimSpace(adminPath) == "" {
+		initPath := resolveInitialAdminPath(cfg)
+		_, _ = s.Pool.Exec(ctx, `UPDATE site_settings SET admin_path = $1, updated_at = NOW() WHERE id = 1 AND admin_path = ''`, initPath)
+	}
 	return nil
+}
+
+func (s *Store) GetAdminSecuritySettings(ctx context.Context) (models.AdminSecuritySettings, error) {
+	var adminPath string
+	var updatedAt time.Time
+	err := s.Pool.QueryRow(ctx, `SELECT admin_path, updated_at FROM site_settings WHERE id = 1`).Scan(&adminPath, &updatedAt)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return models.AdminSecuritySettings{}, err
+	}
+	if errors.Is(err, pgx.ErrNoRows) || strings.TrimSpace(adminPath) == "" {
+		generated := generateAdminPath()
+		err = s.Pool.QueryRow(ctx, `
+			INSERT INTO site_settings (id, admin_path, updated_at)
+			VALUES (1, $1, NOW())
+			ON CONFLICT (id) DO UPDATE SET
+				admin_path = CASE WHEN site_settings.admin_path = '' THEN EXCLUDED.admin_path ELSE site_settings.admin_path END,
+				updated_at = NOW()
+			RETURNING admin_path, updated_at
+		`, generated).Scan(&adminPath, &updatedAt)
+		if err != nil {
+			return models.AdminSecuritySettings{}, err
+		}
+	}
+	return models.AdminSecuritySettings{
+		AdminPath: adminPath,
+		UpdatedAt: updatedAt,
+	}, nil
+}
+
+func (s *Store) VerifyAdminPath(ctx context.Context, candidate string) bool {
+	trimmed := strings.TrimSpace(candidate)
+	if trimmed == "" {
+		return false
+	}
+	sec, err := s.GetAdminSecuritySettings(ctx)
+	if err != nil || sec.AdminPath == "" {
+		return false
+	}
+	return subtle.ConstantTimeCompare([]byte(sec.AdminPath), []byte(trimmed)) == 1
+}
+
+func (s *Store) UpdateAdminPath(ctx context.Context, rawPath, actor string) (models.AdminSecuritySettings, error) {
+	clean, err := ValidateAdminPath(rawPath)
+	if err != nil {
+		return models.AdminSecuritySettings{}, err
+	}
+
+	var updatedAt time.Time
+	err = s.Pool.QueryRow(ctx, `
+		INSERT INTO site_settings (id, admin_path, updated_at)
+		VALUES (1, $1, NOW())
+		ON CONFLICT (id) DO UPDATE SET admin_path = EXCLUDED.admin_path, updated_at = NOW()
+		RETURNING updated_at
+	`, clean).Scan(&updatedAt)
+	if err != nil {
+		return models.AdminSecuritySettings{}, err
+	}
+
+	_ = s.AddAuditLog(
+		ctx,
+		actor,
+		"更新后台安全入口路径",
+		"security",
+		"admin_path",
+		fmt.Sprintf("已更新为 %d 位自定义安全路径", len(clean)),
+	)
+
+	return models.AdminSecuritySettings{
+		AdminPath: clean,
+		UpdatedAt: updatedAt,
+	}, nil
 }
 
 func (s *Store) GetSiteSettings(ctx context.Context, cfg config.Config) (models.SiteSettings, error) {

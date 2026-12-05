@@ -17,6 +17,7 @@ type Config struct {
 	DefaultAdsenseClientID  string
 	DefaultGaMeasurementID  string
 	DefaultContactEmail     string
+	DefaultAdminInitialPath string
 	DatabaseURL             string
 	DataDir                 string
 	BuiltinAssetsDir        string
@@ -72,6 +73,7 @@ func Load() Config {
 		DefaultAdsenseClientID:  strings.TrimSpace(os.Getenv("ADSENSE_CLIENT_ID")),
 		DefaultGaMeasurementID:  strings.TrimSpace(os.Getenv("GA_MEASUREMENT_ID")),
 		DefaultContactEmail:     envOr("CONTACT_EMAIL", "support@playdock.top"),
+		DefaultAdminInitialPath: strings.Trim(strings.TrimSpace(os.Getenv("ADMIN_INITIAL_PATH")), "/"),
 		DatabaseURL:             envOr("DATABASE_URL", "postgres://playdock:playdock_secret_2026@localhost:5433/playdock?sslmode=disable"),
 		DataDir:                 dataDir,
 		BuiltinAssetsDir:        builtinDir,

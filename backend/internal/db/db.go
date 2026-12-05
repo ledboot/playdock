@@ -180,8 +180,10 @@ func (s *Store) migrate(ctx context.Context) error {
 	CREATE TABLE IF NOT EXISTS site_settings (
 		id INT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
 		payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+		admin_path TEXT NOT NULL DEFAULT '',
 		updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 	);
+	ALTER TABLE site_settings ADD COLUMN IF NOT EXISTS admin_path TEXT NOT NULL DEFAULT '';
 	`
 	_, err := s.Pool.Exec(ctx, schema)
 	return err

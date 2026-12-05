@@ -42,8 +42,8 @@ func main() {
 
 	go func() {
 		log.Printf("[PlayDock API] listening on :%s (Postgres connected)", cfg.APIPort)
-		if !cfg.IsProduction {
-			log.Printf("[PlayDock Admin] default login -> %s / %s", cfg.AdminUsername, cfg.AdminPassword)
+		if sec, secErr := store.GetAdminSecuritySettings(ctx); secErr == nil && sec.AdminPath != "" {
+			log.Printf("[PlayDock Admin] console entry path -> /%s", sec.AdminPath)
 		}
 		if err := apiServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errCh <- err
