@@ -155,7 +155,6 @@ export function StorefrontClient({
   const mainScopeRef = useRef<HTMLElement>(null);
   const heroStageRef = useRef<HTMLDivElement>(null);
   const heroImgRef = useRef<HTMLImageElement>(null);
-  const heroGlowRef = useRef<HTMLDivElement>(null);
   const heroProgressRef = useRef<HTMLSpanElement>(null);
   const heroProgressTweenRef = useRef<gsap.core.Tween | null>(null);
   const heroBootedRef = useRef(false);
@@ -364,45 +363,6 @@ export function StorefrontClient({
             { opacity: 1, y: 0, duration: 0.32, stagger: 0.04, clearProps: 'transform' },
             '-=0.28',
           );
-      });
-
-      mm.add('(prefers-reduced-motion: no-preference) and (pointer: fine)', () => {
-        const stage = heroStageRef.current;
-        const img = heroImgRef.current;
-        const glow = heroGlowRef.current;
-        if (!stage || !img || !glow) return;
-
-        const imgX = gsap.quickTo(img, 'x', { duration: 0.45, ease: 'power2.out' });
-        const imgY = gsap.quickTo(img, 'y', { duration: 0.45, ease: 'power2.out' });
-        const imgScale = gsap.quickTo(img, 'scale', { duration: 0.45, ease: 'power2.out' });
-        const glowX = gsap.quickTo(glow, 'xPercent', { duration: 0.35, ease: 'power2.out' });
-        const glowY = gsap.quickTo(glow, 'yPercent', { duration: 0.35, ease: 'power2.out' });
-
-        const onMove = (e: PointerEvent) => {
-          const r = stage.getBoundingClientRect();
-          const nx = (e.clientX - r.left) / r.width - 0.5;
-          const ny = (e.clientY - r.top) / r.height - 0.5;
-          imgX(-nx * 14);
-          imgY(-ny * 8);
-          imgScale(1.035);
-          glowX(nx * 50);
-          glowY(ny * 50);
-          gsap.to(glow, { opacity: 1, duration: 0.25 });
-        };
-
-        const onLeave = () => {
-          imgX(0);
-          imgY(0);
-          imgScale(1);
-          gsap.to(glow, { opacity: 0, duration: 0.3 });
-        };
-
-        stage.addEventListener('pointermove', onMove);
-        stage.addEventListener('pointerleave', onLeave);
-        return () => {
-          stage.removeEventListener('pointermove', onMove);
-          stage.removeEventListener('pointerleave', onLeave);
-        };
       });
     },
     { scope: mainScopeRef, dependencies: [isPureHome] },
@@ -736,13 +696,6 @@ export function StorefrontClient({
                     className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center will-change-transform"
                   />
 
-                  {/* Interactive GSAP cursor radial spotlight */}
-                  <div
-                    ref={heroGlowRef}
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -inset-1/3 bg-[radial-gradient(circle_at_center,rgba(255,107,26,0.22),transparent_55%)] opacity-0"
-                  />
-
                   {/* Multi-stop cinema editorial & dock scrims (crisp contrast in both Light & Dark themes) */}
                   <div
                     aria-hidden="true"
@@ -920,11 +873,6 @@ export function StorefrontClient({
                             data-hero-cartridge="true"
                             aria-selected={isActive}
                             aria-label={itemLoc.title}
-                            onPointerEnter={(e) => {
-                              if (e.pointerType === 'mouse' && idx !== safeHeroIndex) {
-                                setHeroIndex(idx);
-                              }
-                            }}
                             onClick={() => {
                               if (isActive) {
                                 router.push(`/games/${item.slug}`);
@@ -932,10 +880,10 @@ export function StorefrontClient({
                                 setHeroIndex(idx);
                               }
                             }}
-                            className={`group/cart relative h-[44px] shrink-0 snap-start overflow-hidden rounded-lg text-left transition-[width,box-shadow] duration-300 ease-out sm:h-[48px] ${
+                            className={`group/cart relative h-[44px] shrink-0 snap-start overflow-hidden rounded-lg text-left transition-[box-shadow,ring-color] duration-200 sm:h-[48px] ${
                               isActive
-                                ? 'w-[132px] ring-2 ring-primary shadow-[0_8px_20px_rgba(0,0,0,0.55)] sm:w-[172px] lg:w-[188px]'
-                                : 'w-[34px] ring-1 ring-white/15 hover:w-[124px] hover:ring-white/35 sm:w-[40px] sm:hover:w-[136px] lg:w-[44px]'
+                                ? 'w-[140px] ring-2 ring-primary shadow-[0_8px_20px_rgba(0,0,0,0.55)] sm:w-[172px] lg:w-[188px]'
+                                : 'w-[86px] ring-1 ring-white/15 hover:ring-white/35 sm:w-[96px] lg:w-[104px]'
                             }`}
                           >
                             <img
@@ -945,8 +893,8 @@ export function StorefrontClient({
                               height={180}
                               loading="lazy"
                               decoding="async"
-                              className={`h-full w-full object-cover transition-transform duration-300 ${
-                                isActive ? 'scale-105 opacity-95' : 'opacity-65 group-hover/cart:scale-105 group-hover/cart:opacity-85'
+                              className={`h-full w-full object-cover transition-opacity duration-200 ${
+                                isActive ? 'scale-105 opacity-95' : 'opacity-55'
                               }`}
                             />
                             <span
@@ -972,11 +920,9 @@ export function StorefrontClient({
                               )}
                             </span>
 
-                            {/* Bottom title — always on for the active cartridge, revealed on hover otherwise */}
+                            {/* Bottom title — always visible */}
                             <span
-                              className={`absolute inset-x-2 bottom-1.5 truncate font-display text-[11px] font-bold text-white drop-shadow-xs transition-opacity duration-200 sm:text-[11.5px] ${
-                                isActive ? 'opacity-100' : 'opacity-0 group-hover/cart:opacity-100'
-                              }`}
+                              className="absolute inset-x-2 bottom-1.5 truncate font-display text-[11px] font-bold text-white drop-shadow-xs sm:text-[11.5px]"
                             >
                               {itemLoc.title}
                             </span>
