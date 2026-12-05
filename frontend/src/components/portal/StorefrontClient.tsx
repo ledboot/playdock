@@ -716,7 +716,7 @@ export function StorefrontClient({
                 <div
                   ref={heroStageRef}
                   data-hero-main="true"
-                  className="relative flex min-h-[340px] flex-col justify-between overflow-hidden rounded-2xl bg-[#0B0E13] shadow-[0_14px_36px_rgba(0,0,0,0.16)] ring-1 ring-border sm:min-h-[372px] lg:min-h-[396px] xl:min-h-[418px] dark:shadow-[0_18px_44px_rgba(0,0,0,0.48)]"
+                  className="relative flex min-h-[400px] flex-col justify-between overflow-hidden rounded-2xl bg-[#0B0E13] shadow-[0_14px_36px_rgba(0,0,0,0.16)] ring-1 ring-border sm:min-h-[450px] md:min-h-[480px] lg:min-h-[510px] xl:min-h-[548px] dark:shadow-[0_18px_44px_rgba(0,0,0,0.48)]"
                 >
                   {/* Top machined hardware accent hairline */}
                   <span
@@ -832,15 +832,15 @@ export function StorefrontClient({
                     </div>
 
                     {/* Main Spotlight Title, Description & Actions */}
-                    <div data-hero-copy="true" className="my-auto max-w-2xl py-3 sm:py-4">
-                      <h1 className="font-display text-2xl font-extrabold tracking-tight text-white drop-shadow-xs sm:text-3xl lg:text-4xl">
+                    <div data-hero-copy="true" className="my-auto max-w-[42rem] py-3 sm:py-4 lg:py-5">
+                      <h1 className="font-display text-[1.75rem] leading-tight font-extrabold tracking-tight text-white drop-shadow-xs sm:text-4xl lg:text-5xl xl:text-[3.35rem]">
                         {primaryHeroLoc.title}
                       </h1>
-                      <p className="mt-1.5 max-w-[50ch] line-clamp-2 text-xs leading-relaxed text-slate-200/90 sm:mt-2 sm:text-sm">
+                      <p className="mt-2 max-w-[52ch] line-clamp-2 text-xs leading-relaxed text-slate-200/90 sm:mt-2.5 sm:text-sm lg:text-[15px]">
                         {primaryHeroLoc.tagline || primaryHeroLoc.description}
                       </p>
 
-                      <div className="mt-2.5 flex flex-wrap items-center gap-3 font-mono text-[11px] text-slate-300 sm:text-xs">
+                      <div className="mt-3 flex flex-wrap items-center gap-3 font-mono text-[11px] text-slate-300 sm:mt-3.5 sm:text-xs lg:text-[13px]">
                         {primaryHero.ratingCount > 0 && (
                           <span className="inline-flex items-center gap-1 font-bold text-[#FFB020] tabular-nums">
                             <DockIcon name="star" filled className="h-3 w-3" />
@@ -857,10 +857,10 @@ export function StorefrontClient({
                         </span>
                       </div>
 
-                      <div className="pointer-events-auto mt-3.5 flex flex-wrap items-center gap-2.5 sm:mt-4">
+                      <div className="pointer-events-auto mt-4 flex flex-wrap items-center gap-2.5 sm:mt-5">
                         <Link
                           href={`/games/${primaryHero.slug}`}
-                          className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#FF8A47]/60 border-b-2 border-b-[#B83E00] bg-primary px-5 text-xs font-extrabold text-white shadow-[0_6px_22px_rgba(255,107,26,0.42)] transition-all hover:scale-[1.02] hover:brightness-105 active:scale-[0.99] sm:h-11 sm:px-7 sm:text-sm"
+                          className="inline-flex h-11 items-center gap-2 rounded-xl border border-[#FF8A47]/60 border-b-2 border-b-[#B83E00] bg-primary px-5 text-[13px] font-extrabold text-white shadow-[0_6px_22px_rgba(255,107,26,0.42)] transition-all hover:scale-[1.02] hover:brightness-105 active:scale-[0.99] sm:h-12 sm:px-7 sm:text-sm"
                         >
                           <DockIcon name="play" filled className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                           <span>{dict.home.playNow}</span>
@@ -907,7 +907,7 @@ export function StorefrontClient({
                     <div
                       role="tablist"
                       aria-label={isZh ? '精选游戏卡带切换坞' : 'Featured games cartridge dock'}
-                      className="no-scrollbar relative z-10 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pt-2 pb-3.5 sm:px-7 sm:pb-5 lg:grid lg:grid-cols-6 lg:gap-3 lg:overflow-visible lg:px-8 lg:pb-6"
+                      className="no-scrollbar relative z-10 mr-auto mb-4 ml-4 flex w-fit max-w-[calc(100%-2rem)] snap-x snap-mandatory items-stretch gap-1 overflow-x-auto rounded-xl bg-[#070A0E]/80 p-1.5 ring-1 ring-white/12 backdrop-blur-md sm:mb-5 sm:ml-7 sm:gap-2 sm:p-2 lg:mb-6 lg:ml-8"
                     >
                       {heroPool.map((item, idx) => {
                         const itemLoc = localizeGame(item, locale);
@@ -932,10 +932,10 @@ export function StorefrontClient({
                                 setHeroIndex(idx);
                               }
                             }}
-                            className={`group/cart relative h-[58px] w-[148px] shrink-0 snap-start overflow-hidden rounded-xl text-left transition-all duration-200 sm:h-[64px] sm:w-[172px] lg:h-[68px] lg:w-auto ${
+                            className={`group/cart relative h-[44px] shrink-0 snap-start overflow-hidden rounded-lg text-left transition-[width,box-shadow] duration-300 ease-out sm:h-[48px] ${
                               isActive
-                                ? '-translate-y-1 bg-[#14181E] ring-2 ring-primary shadow-[0_10px_24px_rgba(0,0,0,0.6)]'
-                                : 'bg-[#14181E]/85 opacity-80 ring-1 ring-white/15 hover:-translate-y-0.5 hover:opacity-100 hover:ring-white/35'
+                                ? 'w-[132px] ring-2 ring-primary shadow-[0_8px_20px_rgba(0,0,0,0.55)] sm:w-[172px] lg:w-[188px]'
+                                : 'w-[34px] ring-1 ring-white/15 hover:w-[124px] hover:ring-white/35 sm:w-[40px] sm:hover:w-[136px] lg:w-[44px]'
                             }`}
                           >
                             <img
@@ -955,9 +955,9 @@ export function StorefrontClient({
                             />
 
                             {/* Top-left slot number & active play prism */}
-                            <span className="absolute inset-x-2 top-1.5 flex items-center justify-between">
+                            <span className="absolute inset-x-1.5 top-1.5 flex items-center justify-between">
                               <span
-                                className={`rounded px-1.5 py-0.5 font-mono text-[9.5px] font-extrabold tabular-nums ${
+                                className={`rounded px-1 py-0.5 font-mono text-[9px] font-extrabold tabular-nums ${
                                   isActive
                                     ? 'bg-primary text-white'
                                     : 'bg-black/60 text-white/75 ring-1 ring-white/10'
@@ -972,8 +972,12 @@ export function StorefrontClient({
                               )}
                             </span>
 
-                            {/* Bottom title */}
-                            <span className="absolute inset-x-2.5 bottom-2 truncate font-display text-[11.5px] font-bold text-white drop-shadow-xs sm:text-xs">
+                            {/* Bottom title — always on for the active cartridge, revealed on hover otherwise */}
+                            <span
+                              className={`absolute inset-x-2 bottom-1.5 truncate font-display text-[11px] font-bold text-white drop-shadow-xs transition-opacity duration-200 sm:text-[11.5px] ${
+                                isActive ? 'opacity-100' : 'opacity-0 group-hover/cart:opacity-100'
+                              }`}
+                            >
                               {itemLoc.title}
                             </span>
 
