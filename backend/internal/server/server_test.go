@@ -173,7 +173,7 @@ func TestSiteSettingsNormalizationAndAdsTxt(t *testing.T) {
 		AdsenseEnabled:       true,
 		AdsenseAutoAds:       true,
 		AdsenseSlotHomeTop:   `9876543210`,
-		GaMeasurementId:      `g-abc123def4`,
+		GtmContainerId:       `gtm-k9x2abcd`,
 		AdsTxtCustomLines:    "google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\nexample.com, 42, RESELLER",
 	}, cfg)
 	if err != nil {
@@ -192,8 +192,24 @@ func TestSiteSettingsNormalizationAndAdsTxt(t *testing.T) {
 	if norm.AdsenseClientId != "ca-pub-1234567890123456" {
 		t.Fatalf("expected ca- prefix normalization, got %q", norm.AdsenseClientId)
 	}
-	if norm.GaMeasurementId != "G-ABC123DEF4" {
-		t.Fatalf("expected uppercased GA4 ID, got %q", norm.GaMeasurementId)
+	if norm.GtmContainerId != "GTM-K9X2ABCD" {
+		t.Fatalf("expected uppercased GTM container ID, got %q", norm.GtmContainerId)
+	}
+
+	snipNorm, err := db.NormalizeSiteSettings(models.SiteSettings{
+		GtmContainerId: `<script>(function(w,d,s,l,i){w[l]=w[l]||[];})(window,document,'script','dataLayer','GTM-SNIP1234');</script>`,
+	}, cfg)
+	if err != nil {
+		t.Fatalf("unexpected snippet normalization error: %v", err)
+	}
+	if snipNorm.GtmContainerId != "GTM-SNIP1234" {
+		t.Fatalf("expected extracted GTM ID from snippet, got %q", snipNorm.GtmContainerId)
+	}
+
+	if _, err := db.NormalizeSiteSettings(models.SiteSettings{
+		GtmContainerId: "G-ABC123DEF4",
+	}, cfg); err == nil {
+		t.Fatal("expected rejection for standalone GA4 ID in GTM container field")
 	}
 	if len(norm.IndexNowKey) != 32 {
 		t.Fatalf("expected generated 32-char IndexNow key, got %q", norm.IndexNowKey)

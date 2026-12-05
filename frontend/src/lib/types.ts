@@ -246,7 +246,7 @@ export interface SiteSettings {
   gscHtmlFileContent: string;
   bingVerificationCode: string;
   indexNowKey: string;
-  gaMeasurementId: string;
+  gtmContainerId: string;
   adsenseClientId: string;
   adsenseEnabled: boolean;
   adsenseAutoAds: boolean;

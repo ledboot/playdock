@@ -246,7 +246,7 @@ type SiteSettings struct {
 	GscHtmlFileContent     string    `json:"gscHtmlFileContent"`
 	BingVerificationCode   string    `json:"bingVerificationCode"`
 	IndexNowKey            string    `json:"indexNowKey"`
-	GaMeasurementId        string    `json:"gaMeasurementId"`
+	GtmContainerId         string    `json:"gtmContainerId"`
 	AdsenseClientId        string    `json:"adsenseClientId"`
 	AdsenseEnabled         bool      `json:"adsenseEnabled"`
 	AdsenseAutoAds         bool      `json:"adsenseAutoAds"`

@@ -23,7 +23,8 @@ var (
 	reCaPub          = regexp.MustCompile(`^ca-pub-\d{16}$`)
 	reGscHTMLFile    = regexp.MustCompile(`(?i)^google[a-z0-9]{6,64}\.html$`)
 	reIndexNowKey    = regexp.MustCompile(`^[a-f0-9]{8,64}$`)
-	reGaMeasurement  = regexp.MustCompile(`^(G|GT|AW)-[A-Z0-9]{4,20}$`)
+	reGtmExtract     = regexp.MustCompile(`(?i)\b(GTM-[A-Z0-9]{4,16})\b`)
+	reGtmContainer   = regexp.MustCompile(`^GTM-[A-Z0-9]{4,16}$`)
 	reAdSlotDigits   = regexp.MustCompile(`^\d{6,20}$`)
 	reVerificationId = regexp.MustCompile(`^[A-Za-z0-9_-]{8,128}$`)
 	reAdminPath      = regexp.MustCompile(`^[a-zA-Z0-9_-]{6,64}$`)
@@ -101,6 +102,20 @@ func extractMetaContent(raw string) string {
 	return trimmed
 }
 
+func extractGtmContainerId(raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return ""
+	}
+	lower := strings.ToLower(trimmed)
+	if strings.Contains(lower, "<script") || strings.Contains(lower, "googletagmanager.com") {
+		if m := reGtmExtract.FindStringSubmatch(trimmed); len(m) == 2 {
+			return strings.ToUpper(strings.TrimSpace(m[1]))
+		}
+	}
+	return strings.ToUpper(trimmed)
+}
+
 func NormalizeSiteSettings(in models.SiteSettings, cfg config.Config) (models.SiteSettings, error) {
 	out := in
 
@@ -151,12 +166,12 @@ func NormalizeSiteSettings(in models.SiteSettings, cfg config.Config) (models.Si
 		return out, errors.New("AdSense 发布商 ID 格式无效，请填写 ca-pub-XXXXXXXXXXXXXXXX（16 位数字）")
 	}
 
-	out.GaMeasurementId = strings.ToUpper(strings.TrimSpace(out.GaMeasurementId))
-	if out.GaMeasurementId == "" && cfg.DefaultGaMeasurementID != "" {
-		out.GaMeasurementId = strings.ToUpper(strings.TrimSpace(cfg.DefaultGaMeasurementID))
+	out.GtmContainerId = extractGtmContainerId(out.GtmContainerId)
+	if out.GtmContainerId == "" && cfg.DefaultGtmContainerID != "" {
+		out.GtmContainerId = extractGtmContainerId(cfg.DefaultGtmContainerID)
 	}
-	if out.GaMeasurementId != "" && !reGaMeasurement.MatchString(out.GaMeasurementId) {
-		return out, errors.New("GA4 衡量 ID 格式无效，应形如 G-XXXXXXXXXX")
+	if out.GtmContainerId != "" && !reGtmContainer.MatchString(out.GtmContainerId) {
+		return out, errors.New("Google Tag Manager 容器 ID 格式无效，请填写 GTM-XXXXXXX（Google Analytics 请在 GTM 容器内配置）")
 	}
 
 	slots := []*string{
@@ -399,11 +414,11 @@ func (s *Store) UpdateSiteSettings(ctx context.Context, input models.SiteSetting
 		"更新 SEO 与变现配置",
 		"settings",
 		"site_settings",
-		fmt.Sprintf("AdSense=%v (%s), GSC=%v, GA=%s",
+		fmt.Sprintf("AdSense=%v (%s), GSC=%v, GTM=%s",
 			normalized.AdsenseEnabled,
 			normalized.AdsenseClientId,
 			normalized.GscVerificationCode != "" || normalized.GscHtmlFileName != "",
-			normalized.GaMeasurementId,
+			normalized.GtmContainerId,
 		),
 	)
 

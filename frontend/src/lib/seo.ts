@@ -7,7 +7,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   gscHtmlFileContent: '',
   bingVerificationCode: '',
   indexNowKey: '',
-  gaMeasurementId: '',
+  gtmContainerId: '',
   adsenseClientId: '',
   adsenseEnabled: false,
   adsenseAutoAds: true,

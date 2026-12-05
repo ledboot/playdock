@@ -138,7 +138,7 @@ export default async function PrivacyPage({
           <section className="space-y-2">
             <h2 className="font-display text-lg font-bold text-foreground">3. 流量统计与第三方游戏嵌入</h2>
             <p>
-              我们可能使用 Google Analytics 4（启用 IP 匿名化）分析页面访问趋势与游戏加载性能，并借助 Cloudflare 提供网络安全与边缘缓存。部分外部游戏由 GameDistribution 等第三方平台直接托管，其在独立 iframe 中的隐私实践受对应提供方隐私条款约束。
+              我们可能通过 Google Tag Manager (GTM) 加载分析标签（如启用 IP 匿名化的 Google Analytics 4）以统计页面访问趋势与游戏加载性能，并借助 Cloudflare 提供网络安全与边缘缓存。部分外部游戏由 GameDistribution 等第三方平台直接托管，其在独立 iframe 中的隐私实践受对应提供方隐私条款约束。
             </p>
           </section>
 
@@ -218,7 +218,7 @@ export default async function PrivacyPage({
           <section className="space-y-2">
             <h2 className="font-display text-lg font-bold text-foreground">3. Analytics &amp; Embedded Games</h2>
             <p>
-              We may use Google Analytics 4 with IP anonymization to monitor site speed and game popularity, along with Cloudflare for DDoS mitigation and TLS delivery. Third-party games embedded from GameDistribution run inside isolated frames governed by their respective privacy policies.
+              We may load Google Tag Manager (GTM) to manage analytics tags such as Google Analytics 4 with IP anonymization to monitor site speed and game popularity, along with Cloudflare for DDoS mitigation and TLS delivery. Third-party games embedded from GameDistribution run inside isolated frames governed by their respective privacy policies.
             </p>
           </section>
 

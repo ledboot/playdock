@@ -15,7 +15,7 @@ type Config struct {
 	DefaultGscVerification  string
 	DefaultBingVerification string
 	DefaultAdsenseClientID  string
-	DefaultGaMeasurementID  string
+	DefaultGtmContainerID   string
 	DefaultContactEmail     string
 	DefaultAdminInitialPath string
 	DatabaseURL             string
@@ -71,7 +71,7 @@ func Load() Config {
 		DefaultGscVerification:  strings.TrimSpace(os.Getenv("GOOGLE_SITE_VERIFICATION")),
 		DefaultBingVerification: strings.TrimSpace(os.Getenv("BING_SITE_VERIFICATION")),
 		DefaultAdsenseClientID:  strings.TrimSpace(os.Getenv("ADSENSE_CLIENT_ID")),
-		DefaultGaMeasurementID:  strings.TrimSpace(os.Getenv("GA_MEASUREMENT_ID")),
+		DefaultGtmContainerID:   strings.TrimSpace(os.Getenv("GTM_CONTAINER_ID")),
 		DefaultContactEmail:     envOr("CONTACT_EMAIL", "support@playdock.top"),
 		DefaultAdminInitialPath: strings.Trim(strings.TrimSpace(os.Getenv("ADMIN_INITIAL_PATH")), "/"),
 		DatabaseURL:             envOr("DATABASE_URL", "postgres://playdock:playdock_secret_2026@localhost:5433/playdock?sslmode=disable"),

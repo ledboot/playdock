@@ -27,7 +27,7 @@ const EMPTY_SETTINGS: SiteSettings = {
   gscHtmlFileContent: '',
   bingVerificationCode: '',
   indexNowKey: '',
-  gaMeasurementId: '',
+  gtmContainerId: '',
   adsenseClientId: '',
   adsenseEnabled: false,
   adsenseAutoAds: true,
@@ -349,20 +349,22 @@ export function GrowthMonetizationPanel({ stats }: { stats: AdminStats | null })
         </div>
       </section>
 
-      {/* 3. Google AdSense & GA4 */}
+      {/* 3. Google AdSense & Google Tag Manager */}
       <section className="rounded-2xl border border-border bg-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
           <div>
             <h2 className="font-display flex items-center gap-2 text-base font-bold text-foreground">
               <Megaphone className="h-4 w-4 text-primary" />
               <span>
-                {isZh ? 'Google AdSense、ads.txt 与 GA4 数据接入' : 'Google AdSense, ads.txt & GA4 Analytics'}
+                {isZh
+                  ? 'Google AdSense、ads.txt 与 Google Tag Manager 接入'
+                  : 'Google AdSense, ads.txt & Google Tag Manager'}
               </span>
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
               {isZh
-                ? '管理后台永不加载广告脚本；游戏剧场全屏模式下自动隐藏广告位以防误触违规。'
-                : 'AdSense scripts never load in the admin console and manual slots stay well clear of game iframes.'}
+                ? '管理后台永不加载广告或跟踪脚本；游戏剧场全屏模式下自动隐藏广告位以防误触违规。Google Analytics 请直接在 GTM 容器内配置。'
+                : 'AdSense and GTM scripts never load in the admin console; configure Google Analytics 4 directly inside your GTM container.'}
             </p>
           </div>
 
@@ -405,15 +407,20 @@ export function GrowthMonetizationPanel({ stats }: { stats: AdminStats | null })
 
           <div>
             <label className="mb-1.5 block text-xs font-semibold text-foreground">
-              {isZh ? 'Google Analytics 4 衡量 ID' : 'GA4 Measurement ID'}
+              {isZh ? 'Google Tag Manager 容器 ID' : 'Google Tag Manager Container ID'}
             </label>
             <input
               type="text"
-              value={settings.gaMeasurementId}
-              onChange={(e) => setSettings((p) => ({ ...p, gaMeasurementId: e.target.value }))}
-              placeholder="G-XXXXXXXXXX"
+              value={settings.gtmContainerId}
+              onChange={(e) => setSettings((p) => ({ ...p, gtmContainerId: e.target.value }))}
+              placeholder="GTM-XXXXXXX"
               className="h-10 w-full rounded-xl border border-border bg-background px-3 font-mono text-xs text-foreground focus:border-primary focus:outline-none"
             />
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              {isZh
+                ? '支持填写 GTM-XXXXXXX 或粘贴完整 GTM <script> 代码；Google Analytics 4 请在 GTM 内关联。'
+                : 'Enter GTM-XXXXXXX or paste the full GTM <script> snippet; manage GA4 inside GTM.'}
+            </p>
           </div>
 
           <div>

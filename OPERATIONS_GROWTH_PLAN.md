@@ -129,7 +129,7 @@
 * **精品自研与榜单运营**：挑选游玩次数最高的 6 款游戏置顶首页 Hero Bento 矩阵（`featured = true`），优化中英双语标题、首句摘要与操作说明。
 * **AdSense 过审后调优**：
   * 观察前 7 天 Auto Ads 表现，关闭会遮挡游戏剧场或造成移动端顶部挤压的 Anchor/Vignette 过激格式。
-  * 配置 4 个精准手写广告位（`HomeTop`、`CategoryTop`、`GameBottom`、`GameSidebar`），在 GA4 对比开启广告前后的跳出率与平均停留时长（目标平均停留 >= 4 分钟）。
+  * 在后台填入 `GTM-XXXXXXX` 并在 Google Tag Manager 容器中绑定 Google Analytics 4（GA4）与转化事件；配置 4 个精准手写广告位（`HomeTop`、`CategoryTop`、`GameBottom`、`GameSidebar`），对比开启广告前后的跳出率与平均停留时长（目标平均停留 >= 4 分钟）。
 * **GEO 可见度月度测试**：在 ChatGPT Search、Perplexity、Gemini、DeepSeek 实测 10 个核心行业提问，记录 PlayDock 被引用率，针对未命中品类补强 `/category/[slug]` 文案和外链引用。
 
 ### 阶段三：品牌留存、裂变与高单价流量放大（Day 61 – Day 90）
