@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
+import { toast } from 'sonner';
 import type { Category, Game, InputMode, SiteSettings } from '@/lib/types';
 import { api } from '@/lib/api';
 import { usePlayerStore } from '@/lib/player-store';
@@ -19,7 +20,7 @@ import {
 import { PortalHeader } from '@/components/portal/PortalHeader';
 import { CrazySidebar, type QuickFeedMode } from '@/components/portal/CrazySidebar';
 import { MobileBottomNav } from '@/components/portal/MobileBottomNav';
-import { GameCard } from '@/components/portal/GameCard';
+import { GameCard, INPUT_MODE_ICON } from '@/components/portal/GameCard';
 import { RecentFavoritesShelf } from '@/components/portal/RecentFavoritesShelf';
 import { PortalFooter } from '@/components/portal/PortalFooter';
 import { AdSlot } from '@/components/monetization/AdSlot';
@@ -152,10 +153,16 @@ export function StorefrontClient({
   const { hydrated, recent, favorites, isFavorite, toggleFavorite, clearRecent } = usePlayerStore();
 
   const mainScopeRef = useRef<HTMLElement>(null);
-  const heroCardRef = useRef<HTMLAnchorElement>(null);
+  const heroStageRef = useRef<HTMLDivElement>(null);
   const heroImgRef = useRef<HTMLImageElement>(null);
   const heroGlowRef = useRef<HTMLDivElement>(null);
+  const heroProgressRef = useRef<HTMLSpanElement>(null);
+  const heroProgressTweenRef = useRef<gsap.core.Tween | null>(null);
+  const heroBootedRef = useRef(false);
   const wallGridRef = useRef<HTMLDivElement>(null);
+
+  const [heroIndex, setHeroIndex] = useState(0);
+  const [heroPaused, setHeroPaused] = useState(false);
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -319,6 +326,19 @@ export function StorefrontClient({
     providerFilter === 'all' &&
     page === 1;
 
+  const heroPool = useMemo(() => {
+    const combined = [...featuredGames];
+    for (const g of games) {
+      if (!combined.some((x) => x.id === g.id)) combined.push(g);
+      if (combined.length >= 6) break;
+    }
+    return combined.slice(0, 6);
+  }, [featuredGames, games]);
+
+  const safeHeroIndex = heroPool.length > 0 ? heroIndex % heroPool.length : 0;
+  const primaryHero = heroPool[safeHeroIndex] ?? null;
+  const primaryHeroLoc = primaryHero ? localizeGame(primaryHero, locale) : null;
+
   // GSAP 1: Console Boot Hero Choreography + Interactive Cursor Glare Parallax
   useGSAP(
     () => {
@@ -329,28 +349,28 @@ export function StorefrontClient({
         const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
         tl.fromTo(
           '[data-hero-main]',
-          { opacity: 0, scale: 0.985, y: 12 },
-          { opacity: 1, scale: 1, y: 0, duration: 0.48, clearProps: 'transform' },
+          { opacity: 0, scale: 0.99, y: 12 },
+          { opacity: 1, scale: 1, y: 0, duration: 0.46, clearProps: 'transform' },
         )
           .fromTo(
             '[data-hero-copy] > *',
-            { opacity: 0, y: 12 },
-            { opacity: 1, y: 0, duration: 0.36, stagger: 0.055, clearProps: 'transform' },
+            { opacity: 0, y: 10 },
+            { opacity: 1, y: 0, duration: 0.34, stagger: 0.05, clearProps: 'transform' },
             '-=0.28',
           )
           .fromTo(
-            '[data-hero-side-item]',
-            { opacity: 0, y: 14 },
-            { opacity: 1, y: 0, duration: 0.34, stagger: 0.045, clearProps: 'transform' },
-            '-=0.3',
+            '[data-hero-cartridge]',
+            { opacity: 0, y: 12 },
+            { opacity: 1, y: 0, duration: 0.32, stagger: 0.04, clearProps: 'transform' },
+            '-=0.28',
           );
       });
 
       mm.add('(prefers-reduced-motion: no-preference) and (pointer: fine)', () => {
-        const card = heroCardRef.current;
+        const stage = heroStageRef.current;
         const img = heroImgRef.current;
         const glow = heroGlowRef.current;
-        if (!card || !img || !glow) return;
+        if (!stage || !img || !glow) return;
 
         const imgX = gsap.quickTo(img, 'x', { duration: 0.45, ease: 'power2.out' });
         const imgY = gsap.quickTo(img, 'y', { duration: 0.45, ease: 'power2.out' });
@@ -359,12 +379,12 @@ export function StorefrontClient({
         const glowY = gsap.quickTo(glow, 'yPercent', { duration: 0.35, ease: 'power2.out' });
 
         const onMove = (e: PointerEvent) => {
-          const r = card.getBoundingClientRect();
+          const r = stage.getBoundingClientRect();
           const nx = (e.clientX - r.left) / r.width - 0.5;
           const ny = (e.clientY - r.top) / r.height - 0.5;
           imgX(-nx * 14);
-          imgY(-ny * 10);
-          imgScale(1.045);
+          imgY(-ny * 8);
+          imgScale(1.035);
           glowX(nx * 50);
           glowY(ny * 50);
           gsap.to(glow, { opacity: 1, duration: 0.25 });
@@ -377,16 +397,86 @@ export function StorefrontClient({
           gsap.to(glow, { opacity: 0, duration: 0.3 });
         };
 
-        card.addEventListener('pointermove', onMove);
-        card.addEventListener('pointerleave', onLeave);
+        stage.addEventListener('pointermove', onMove);
+        stage.addEventListener('pointerleave', onLeave);
         return () => {
-          card.removeEventListener('pointermove', onMove);
-          card.removeEventListener('pointerleave', onLeave);
+          stage.removeEventListener('pointermove', onMove);
+          stage.removeEventListener('pointerleave', onLeave);
         };
       });
     },
     { scope: mainScopeRef, dependencies: [isPureHome] },
   );
+
+  // GSAP 1B: Cinema Stage Switch Transition
+  useEffect(() => {
+    if (!isPureHome || !primaryHero) return;
+    if (!heroBootedRef.current) {
+      heroBootedRef.current = true;
+      return;
+    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    if (heroImgRef.current) {
+      gsap.fromTo(
+        heroImgRef.current,
+        { opacity: 0.42, scale: 1.03 },
+        { opacity: 1, scale: 1, duration: 0.36, ease: 'power2.out' },
+      );
+    }
+    const copyEl = heroStageRef.current?.querySelector('[data-hero-copy]');
+    if (copyEl) {
+      gsap.fromTo(
+        copyEl,
+        { opacity: 0.5, y: 6 },
+        { opacity: 1, y: 0, duration: 0.26, ease: 'power2.out', clearProps: 'transform' },
+      );
+    }
+  }, [isPureHome, primaryHero?.id, primaryHero]);
+
+  // GSAP 1C: Auto-Cycle Cartridge Progress Bar (pauses on hover/focus, disabled for reduced motion)
+  useEffect(() => {
+    heroProgressTweenRef.current?.kill();
+    heroProgressTweenRef.current = null;
+
+    if (!isPureHome || heroPool.length <= 1) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const bar = heroProgressRef.current;
+    if (!bar) return;
+
+    const tween = gsap.fromTo(
+      bar,
+      { scaleX: 0 },
+      {
+        scaleX: 1,
+        duration: 6.5,
+        ease: 'none',
+        transformOrigin: 'left center',
+        paused: heroPaused,
+        onComplete: () => {
+          setHeroIndex((prev) => (prev + 1) % heroPool.length);
+        },
+      },
+    );
+    heroProgressTweenRef.current = tween;
+
+    return () => {
+      tween.kill();
+      heroProgressTweenRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPureHome, safeHeroIndex, heroPool.length]);
+
+  useEffect(() => {
+    const tween = heroProgressTweenRef.current;
+    if (!tween) return;
+    if (heroPaused) {
+      tween.pause();
+    } else {
+      tween.play();
+    }
+  }, [heroPaused]);
 
   // GSAP 2: Game Wall Stagger Wave on Filter / Category / Page Change
   const gamesKey = games.map((g) => g.id).join(',');
@@ -413,19 +503,6 @@ export function StorefrontClient({
     },
     { dependencies: [gamesKey, loading] },
   );
-
-  const heroPool = useMemo(() => {
-    const combined = [...featuredGames];
-    for (const g of games) {
-      if (!combined.some((x) => x.id === g.id)) combined.push(g);
-      if (combined.length >= 7) break;
-    }
-    return combined;
-  }, [featuredGames, games]);
-
-  const primaryHero = heroPool[0] ?? null;
-  const primaryHeroLoc = primaryHero ? localizeGame(primaryHero, locale) : null;
-  const bentoSideFeatured = heroPool.slice(1, 7);
 
   const trendingSwimlane = useMemo(
     () => [...games].sort((a, b) => b.playCount - a.playCount).slice(0, 7),
@@ -616,88 +693,307 @@ export function StorefrontClient({
               })}
             </nav>
 
-            {/* 1. Widescreen Panoramic Bento Hero Showcase */}
+            {/* 1. Cinema Deck Widescreen Banner + Embedded Floating Cartridge Dock */}
             {isPureHome && primaryHero && primaryHeroLoc && (
-              <section aria-label={dict.home.featuredBadge} className="mb-7 sm:mb-9">
-                <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-12">
-                  {/* Left Panoramic Hero Cartridge Stage */}
+              <section
+                aria-label={dict.home.featuredBadge}
+                className="mb-7 sm:mb-9"
+                onMouseEnter={() => setHeroPaused(true)}
+                onMouseLeave={() => setHeroPaused(false)}
+                onFocusCapture={() => setHeroPaused(true)}
+                onBlurCapture={() => setHeroPaused(false)}
+                onKeyDown={(e) => {
+                  if (heroPool.length <= 1) return;
+                  if (e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    setHeroIndex((prev) => (prev - 1 + heroPool.length) % heroPool.length);
+                  } else if (e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    setHeroIndex((prev) => (prev + 1) % heroPool.length);
+                  }
+                }}
+              >
+                <div
+                  ref={heroStageRef}
+                  data-hero-main="true"
+                  className="relative flex min-h-[340px] flex-col justify-between overflow-hidden rounded-2xl bg-[#0B0E13] shadow-[0_14px_36px_rgba(0,0,0,0.16)] ring-1 ring-border sm:min-h-[372px] lg:min-h-[396px] xl:min-h-[418px] dark:shadow-[0_18px_44px_rgba(0,0,0,0.48)]"
+                >
+                  {/* Top machined hardware accent hairline */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[2px] bg-gradient-to-r from-primary via-[#FFB020]/75 to-signal/75 opacity-90"
+                  />
+
+                  {/* Full-bleed Cinema Artwork + Stretched Background Link */}
+                  <img
+                    ref={heroImgRef}
+                    src={primaryHero.coverUrl}
+                    alt={primaryHeroLoc.title}
+                    width={1280}
+                    height={720}
+                    fetchPriority="high"
+                    decoding="async"
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center will-change-transform"
+                  />
+
+                  {/* Interactive GSAP cursor radial spotlight */}
+                  <div
+                    ref={heroGlowRef}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -inset-1/3 bg-[radial-gradient(circle_at_center,rgba(255,107,26,0.22),transparent_55%)] opacity-0"
+                  />
+
+                  {/* Multi-stop cinema editorial & dock scrims (crisp contrast in both Light & Dark themes) */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(9,11,14,0.95)_0%,rgba(9,11,14,0.82)_40%,rgba(9,11,14,0.32)_74%,rgba(9,11,14,0.14)_100%)]"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-[linear-gradient(0deg,rgba(9,11,14,0.96)_0%,rgba(9,11,14,0.58)_34%,transparent_68%)]"
+                  />
+
                   <Link
-                    ref={heroCardRef}
-                    data-hero-main="true"
                     href={`/games/${primaryHero.slug}`}
-                    className="group relative aspect-video overflow-hidden rounded-2xl bg-card ring-1 ring-border transition-[box-shadow] duration-200 hover:ring-2 hover:ring-primary active:scale-[0.99] lg:col-span-6 min-[1900px]:col-span-5"
-                  >
-                    <img
-                      ref={heroImgRef}
-                      src={primaryHero.coverUrl}
-                      alt={primaryHeroLoc.title}
-                      width={1280}
-                      height={720}
-                      fetchPriority="high"
-                      decoding="async"
-                      className="h-full w-full object-cover will-change-transform"
-                    />
-                    {/* Interactive GSAP cursor radial spotlight */}
-                    <div
-                      ref={heroGlowRef}
-                      aria-hidden="true"
-                      className="pointer-events-none absolute -inset-1/3 bg-[radial-gradient(circle_at_center,rgba(255,107,26,0.22),transparent_55%)] opacity-0"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#090B0E]/94 via-[#090B0E]/50 to-transparent sm:bg-gradient-to-r sm:from-[#090B0E]/92 sm:via-[#090B0E]/48 sm:to-transparent" />
-                    <div
-                      data-hero-copy="true"
-                      className="absolute inset-0 flex flex-col justify-end p-4 sm:p-7"
-                    >
+                    tabIndex={-1}
+                    aria-label={primaryHeroLoc.title}
+                    className="absolute inset-0 z-[1]"
+                  />
+
+                  {/* Upper Cinema Copy & Controls */}
+                  <div className="pointer-events-none relative z-10 flex flex-1 flex-col justify-between px-4 pt-4 pb-2 sm:px-7 sm:pt-6 lg:px-8 lg:pt-7">
+                    {/* Top Telemetry & Slide Stepper Bar */}
+                    <div className="flex items-center justify-between gap-3">
                       <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                        <span className="inline-flex items-center gap-1 rounded-sm bg-primary px-2.5 py-0.5 text-[11px] font-extrabold text-white sm:px-3 sm:py-1 sm:text-xs">
+                        <span className="inline-flex items-center gap-1.5 rounded-md bg-primary px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow-xs sm:px-3 sm:py-1 sm:text-xs">
                           <DockIcon name="newest" filled className="h-3 w-3" />
                           <span>{dict.home.featuredBadge}</span>
+                          <span className="font-mono text-[10px] opacity-85">
+                            {String(safeHeroIndex + 1).padStart(2, '0')}/{String(heroPool.length).padStart(2, '0')}
+                          </span>
                         </span>
+
                         {primaryHeroLoc.categoryName && (
-                          <span className="rounded-sm bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-white ring-1 ring-white/15 backdrop-blur-xs sm:px-3 sm:py-1 sm:text-xs">
-                            {primaryHeroLoc.categoryName}
+                          <span className="inline-flex items-center gap-1.5 rounded-md bg-white/12 px-2.5 py-0.5 text-[11px] font-semibold text-white ring-1 ring-white/15 backdrop-blur-md sm:px-3 sm:py-1 sm:text-xs">
+                            <span
+                              className="h-1.5 w-1.5 rounded-full"
+                              style={{
+                                backgroundColor: pickCategoryHardwareColor(
+                                  primaryHero.categorySlug || '',
+                                ),
+                              }}
+                              aria-hidden="true"
+                            />
+                            <span>{primaryHeroLoc.categoryName}</span>
                           </span>
                         )}
+
                         {primaryHero.mobileFriendly && (
-                          <span className="inline-flex items-center gap-1 rounded-sm bg-[#0E1218]/75 px-2 py-0.5 text-[11px] font-semibold text-signal ring-1 ring-white/10 backdrop-blur-xs">
+                          <span className="inline-flex items-center gap-1 rounded-md bg-[#0E1218]/80 px-2.5 py-0.5 text-[11px] font-semibold text-[#14C8B0] ring-1 ring-[#14C8B0]/30 backdrop-blur-md sm:py-1 sm:text-xs">
                             <DockIcon name="mobile" className="h-3 w-3" />
                             <span>{dict.home.mobileTag}</span>
                           </span>
                         )}
+
+                        {primaryHero.inputModes?.length > 0 && (
+                          <span className="hidden items-center gap-1.5 rounded-md bg-black/45 px-2.5 py-1 text-white/75 ring-1 ring-white/10 backdrop-blur-md md:inline-flex">
+                            {primaryHero.inputModes.slice(0, 3).map((m) => {
+                              const ic = INPUT_MODE_ICON[m];
+                              return ic ? (
+                                <DockIcon key={m} name={ic} className="h-3 w-3" />
+                              ) : null;
+                            })}
+                          </span>
+                        )}
                       </div>
 
-                      <h1 className="font-display mt-2 max-w-[20ch] text-xl font-extrabold tracking-tight text-white sm:mt-3 sm:text-3xl xl:text-4xl">
+                      {heroPool.length > 1 && (
+                        <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setHeroIndex((prev) => (prev - 1 + heroPool.length) % heroPool.length)
+                            }
+                            aria-label={isZh ? '上一款推荐游戏' : 'Previous featured game'}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-white/85 ring-1 ring-white/15 backdrop-blur-md transition-colors hover:bg-white/20 hover:text-white active:scale-95"
+                          >
+                            <DockIcon name="chevron-left" className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setHeroIndex((prev) => (prev + 1) % heroPool.length)}
+                            aria-label={isZh ? '下一款推荐游戏' : 'Next featured game'}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-white/85 ring-1 ring-white/15 backdrop-blur-md transition-colors hover:bg-white/20 hover:text-white active:scale-95"
+                          >
+                            <DockIcon name="chevron-right" className="h-4 w-4" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Main Spotlight Title, Description & Actions */}
+                    <div data-hero-copy="true" className="my-auto max-w-2xl py-3 sm:py-4">
+                      <h1 className="font-display text-2xl font-extrabold tracking-tight text-white drop-shadow-xs sm:text-3xl lg:text-4xl">
                         {primaryHeroLoc.title}
                       </h1>
-                      <p className="mt-1.5 hidden max-w-[46ch] line-clamp-2 text-sm text-slate-200 sm:block">
-                        {primaryHeroLoc.tagline}
+                      <p className="mt-1.5 max-w-[50ch] line-clamp-2 text-xs leading-relaxed text-slate-200/90 sm:mt-2 sm:text-sm">
+                        {primaryHeroLoc.tagline || primaryHeroLoc.description}
                       </p>
 
-                      <div className="mt-3 sm:mt-5">
-                        <span className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-primary px-5 text-xs font-extrabold text-white shadow-[0_4px_18px_rgba(255,107,26,0.4)] transition-transform duration-200 group-hover:scale-105 sm:h-11 sm:gap-2 sm:px-7 sm:text-sm">
-                          <DockIcon name="play" filled className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                          <span>{dict.home.playNow}</span>
+                      <div className="mt-2.5 flex flex-wrap items-center gap-3 font-mono text-[11px] text-slate-300 sm:text-xs">
+                        {primaryHero.ratingCount > 0 && (
+                          <span className="inline-flex items-center gap-1 font-bold text-[#FFB020] tabular-nums">
+                            <DockIcon name="star" filled className="h-3 w-3" />
+                            {primaryHero.ratingAvg.toFixed(1)}
+                          </span>
+                        )}
+                        <span className="tabular-nums">
+                          {primaryHero.playCount.toLocaleString(isZh ? 'zh-CN' : 'en-US')}{' '}
+                          {dict.home.playsSuffix}
+                        </span>
+                        <span className="hidden items-center gap-1.5 text-slate-300/90 sm:inline-flex">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#14C8B0] shadow-[0_0_6px_#14C8B0]" />
+                          <span>{isZh ? '免下载 · 沙箱即点即玩' : 'Zero-Install · Sandboxed'}</span>
                         </span>
                       </div>
-                    </div>
-                  </Link>
 
-                  {/* Right Featured Bento Matrix (2x2 on standard desktop, 3x2 on >=1900px ultrawide) */}
-                  <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:col-span-6 min-[1900px]:col-span-7 min-[1900px]:grid-cols-3">
-                    {bentoSideFeatured.map((item, idx) => (
-                      <div
-                        key={item.id}
-                        data-hero-side-item="true"
-                        className={idx >= 4 ? 'hidden min-[1900px]:block' : ''}
-                      >
-                        <GameCard
-                          game={item}
-                          favorited={hydrated && isFavorite(item.slug)}
-                          onToggleFavorite={toggleFavorite}
-                        />
+                      <div className="pointer-events-auto mt-3.5 flex flex-wrap items-center gap-2.5 sm:mt-4">
+                        <Link
+                          href={`/games/${primaryHero.slug}`}
+                          className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#FF8A47]/60 border-b-2 border-b-[#B83E00] bg-primary px-5 text-xs font-extrabold text-white shadow-[0_6px_22px_rgba(255,107,26,0.42)] transition-all hover:scale-[1.02] hover:brightness-105 active:scale-[0.99] sm:h-11 sm:px-7 sm:text-sm"
+                        >
+                          <DockIcon name="play" filled className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                          <span>{dict.home.playNow}</span>
+                        </Link>
+
+                        {hydrated && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const added = toggleFavorite(primaryHero.slug);
+                              toast.success(
+                                added
+                                  ? dict.shelf.favoriteAdded(primaryHeroLoc.title)
+                                  : dict.shelf.favoriteRemoved(primaryHeroLoc.title),
+                              );
+                            }}
+                            aria-pressed={isFavorite(primaryHero.slug)}
+                            className={`inline-flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold backdrop-blur-md transition-colors active:scale-95 sm:h-11 sm:px-4 sm:text-sm ${
+                              isFavorite(primaryHero.slug)
+                                ? 'bg-primary/25 text-white ring-1 ring-primary'
+                                : 'bg-white/10 text-white/90 ring-1 ring-white/20 hover:bg-white/18'
+                            }`}
+                          >
+                            <DockIcon
+                              name="saved"
+                              filled={isFavorite(primaryHero.slug)}
+                              className={`h-3.5 w-3.5 ${
+                                isFavorite(primaryHero.slug) ? 'text-primary' : 'text-white'
+                              }`}
+                            />
+                            <span>
+                              {isFavorite(primaryHero.slug)
+                                ? dict.detail.favorited
+                                : dict.detail.favorite}
+                            </span>
+                          </button>
+                        )}
                       </div>
-                    ))}
+                    </div>
                   </div>
+
+                  {/* Bottom Embedded Floating Cartridge Dock */}
+                  {heroPool.length > 1 && (
+                    <div
+                      role="tablist"
+                      aria-label={isZh ? '精选游戏卡带切换坞' : 'Featured games cartridge dock'}
+                      className="no-scrollbar relative z-10 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pt-2 pb-3.5 sm:px-7 sm:pb-5 lg:grid lg:grid-cols-6 lg:gap-3 lg:overflow-visible lg:px-8 lg:pb-6"
+                    >
+                      {heroPool.map((item, idx) => {
+                        const itemLoc = localizeGame(item, locale);
+                        const isActive = idx === safeHeroIndex;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            role="tab"
+                            data-hero-cartridge="true"
+                            aria-selected={isActive}
+                            aria-label={itemLoc.title}
+                            onPointerEnter={(e) => {
+                              if (e.pointerType === 'mouse' && idx !== safeHeroIndex) {
+                                setHeroIndex(idx);
+                              }
+                            }}
+                            onClick={() => {
+                              if (isActive) {
+                                router.push(`/games/${item.slug}`);
+                              } else {
+                                setHeroIndex(idx);
+                              }
+                            }}
+                            className={`group/cart relative h-[58px] w-[148px] shrink-0 snap-start overflow-hidden rounded-xl text-left transition-all duration-200 sm:h-[64px] sm:w-[172px] lg:h-[68px] lg:w-auto ${
+                              isActive
+                                ? '-translate-y-1 bg-[#14181E] ring-2 ring-primary shadow-[0_10px_24px_rgba(0,0,0,0.6)]'
+                                : 'bg-[#14181E]/85 opacity-80 ring-1 ring-white/15 hover:-translate-y-0.5 hover:opacity-100 hover:ring-white/35'
+                            }`}
+                          >
+                            <img
+                              src={item.coverUrl}
+                              alt=""
+                              width={320}
+                              height={180}
+                              loading="lazy"
+                              decoding="async"
+                              className={`h-full w-full object-cover transition-transform duration-300 ${
+                                isActive ? 'scale-105 opacity-95' : 'opacity-65 group-hover/cart:scale-105 group-hover/cart:opacity-85'
+                              }`}
+                            />
+                            <span
+                              aria-hidden="true"
+                              className="absolute inset-0 bg-gradient-to-t from-[#090B0E]/92 via-[#090B0E]/38 to-transparent"
+                            />
+
+                            {/* Top-left slot number & active play prism */}
+                            <span className="absolute inset-x-2 top-1.5 flex items-center justify-between">
+                              <span
+                                className={`rounded px-1.5 py-0.5 font-mono text-[9.5px] font-extrabold tabular-nums ${
+                                  isActive
+                                    ? 'bg-primary text-white'
+                                    : 'bg-black/60 text-white/75 ring-1 ring-white/10'
+                                }`}
+                              >
+                                {String(idx + 1).padStart(2, '0')}
+                              </span>
+                              {isActive && (
+                                <span className="inline-flex h-4 w-4 items-center justify-center rounded bg-black/65 text-primary ring-1 ring-primary/40">
+                                  <DockIcon name="play" filled className="ml-0.5 h-2.5 w-2.5" />
+                                </span>
+                              )}
+                            </span>
+
+                            {/* Bottom title */}
+                            <span className="absolute inset-x-2.5 bottom-2 truncate font-display text-[11.5px] font-bold text-white drop-shadow-xs sm:text-xs">
+                              {itemLoc.title}
+                            </span>
+
+                            {/* Active Auto-Cycle Progress Bar */}
+                            {isActive && (
+                              <span
+                                aria-hidden="true"
+                                className="absolute inset-x-0 bottom-0 h-[3px] bg-white/15"
+                              >
+                                <span
+                                  ref={heroProgressRef}
+                                  className="block h-full w-full origin-left scale-x-0 bg-primary"
+                                />
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               </section>
             )}

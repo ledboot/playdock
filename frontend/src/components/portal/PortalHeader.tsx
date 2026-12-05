@@ -251,17 +251,12 @@ export function PortalHeader({
                 cartridgeClassName="pd-logo-cartridge"
                 ledClassName="pd-logo-led"
               />
-              <div className="flex items-baseline gap-1.5">
-                <span
-                  translate="no"
-                  className="font-display text-base font-extrabold tracking-tight text-foreground sm:text-lg"
-                >
-                  PlayDock
-                </span>
-                <span className="hidden rounded bg-primary/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-primary sm:inline-block">
-                  {isZh ? '游舱' : 'DECK'}
-                </span>
-              </div>
+              <span
+                translate="no"
+                className="font-display text-base font-extrabold tracking-tight text-foreground sm:text-lg"
+              >
+                PlayDock
+              </span>
             </Link>
           </div>
 

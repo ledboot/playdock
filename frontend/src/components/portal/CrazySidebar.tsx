@@ -321,8 +321,8 @@ export function CrazySidebar({
             <div className="flex h-14 items-center justify-between border-b border-border/70 px-4">
               <div className="flex items-center gap-2.5">
                 <PlayDockLogoMark className="h-8 w-8" />
-                <span className="font-display text-base font-extrabold text-foreground">
-                  {dict.brandName}
+                <span translate="no" className="font-display text-base font-extrabold text-foreground">
+                  PlayDock
                 </span>
               </div>
               <button
