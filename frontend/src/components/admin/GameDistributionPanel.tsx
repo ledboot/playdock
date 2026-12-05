@@ -126,19 +126,28 @@ export function GameDistributionPanel({ onSynced }: GameDistributionPanelProps) 
 
   return (
     <div className="space-y-5">
-      {/* Control Header */}
-      <div className="rounded-2xl border border-border bg-card p-5">
+      {/* Tactical Feed Console */}
+      <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-xs">
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#14C8B0] via-[#FF6B1A] to-transparent"
+        />
+
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2">
-              <Globe className="h-5 w-5 text-emerald-400" aria-hidden="true" />
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Globe className="h-5 w-5 text-[#14C8B0]" aria-hidden="true" />
               <h2 className="font-display text-lg font-extrabold text-foreground">
                 {isZh
                   ? 'GameDistribution 官方片源直连采集'
                   : 'GameDistribution Official Catalog Sync'}
               </h2>
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-[#14C8B0]/35 bg-[#14C8B0]/12 px-2 py-0.5 font-mono text-[10.5px] font-bold text-[#0D9488] dark:text-[#14C8B0]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#14C8B0]" />
+                API v2.0 LIVE
+              </span>
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-1.5 text-xs text-muted-foreground">
               {isZh
                 ? '实时对接 catalog.api.gamedistribution.com v2.0 正版 H5/WebGL 游戏库，自动匹配中英文分类、1280x720 高清封面并幂等去重入库。'
                 : 'Live-browse catalog.api.gamedistribution.com v2.0, auto-map categories & 1280x720 covers, and import with MD5 deduplication.'}
@@ -146,7 +155,7 @@ export function GameDistributionPanel({ onSynced }: GameDistributionPanelProps) 
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="inline-flex h-9 items-center gap-2 rounded-full border border-border bg-background px-3.5">
+            <div className="inline-flex h-10 items-center gap-2.5 rounded-xl border border-border bg-background px-3.5">
               <span className="text-xs font-semibold text-foreground">
                 {isZh ? '导入即直接上架' : 'Auto-publish'}
               </span>
@@ -164,7 +173,7 @@ export function GameDistributionPanel({ onSynced }: GameDistributionPanelProps) 
                 size="sm"
                 loading={syncing}
                 onClick={() => handleSync(true)}
-                className="rounded-full gap-1.5"
+                className="h-10 gap-1.5 rounded-xl px-4 font-bold"
               >
                 <CloudDownload className="h-4 w-4" aria-hidden="true" />
                 <span>
@@ -181,7 +190,7 @@ export function GameDistributionPanel({ onSynced }: GameDistributionPanelProps) 
               variant={selectedMd5s.length > 0 ? 'outline' : 'default'}
               loading={syncing}
               onClick={() => handleSync(false)}
-              className="rounded-full gap-1.5"
+              className="h-10 gap-1.5 rounded-xl px-4 font-bold"
             >
               <CloudDownload className="h-4 w-4" aria-hidden="true" />
               <span>
@@ -194,7 +203,7 @@ export function GameDistributionPanel({ onSynced }: GameDistributionPanelProps) 
         </div>
 
         {/* Filters */}
-        <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="mt-4 flex flex-col gap-3 border-t border-border/80 pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
             <select
               aria-label="Engine Filter"
@@ -203,7 +212,7 @@ export function GameDistributionPanel({ onSynced }: GameDistributionPanelProps) 
                 setSubType(e.target.value);
                 setPage(1);
               }}
-              className="h-10 rounded-lg border border-border bg-background px-3 text-xs font-semibold sm:h-9"
+              className="h-10 rounded-xl border border-border bg-background px-3 text-xs font-semibold focus:border-primary focus:outline-none sm:h-9"
             >
               <option value="all">{isZh ? '引擎：全部 HTML5' : 'Engine: All HTML5'}</option>
               <option value="WebGL">{isZh ? '引擎：WebGL 3D' : 'Engine: WebGL 3D'}</option>
@@ -219,7 +228,7 @@ export function GameDistributionPanel({ onSynced }: GameDistributionPanelProps) 
                 setCategory(e.target.value);
                 setPage(1);
               }}
-              className="h-10 rounded-lg border border-border bg-background px-3 text-xs font-semibold sm:h-9"
+              className="h-10 rounded-xl border border-border bg-background px-3 text-xs font-semibold focus:border-primary focus:outline-none sm:h-9"
             >
               {GD_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -235,7 +244,7 @@ export function GameDistributionPanel({ onSynced }: GameDistributionPanelProps) 
                 setMobile(e.target.value);
                 setPage(1);
               }}
-              className="h-10 rounded-lg border border-border bg-background px-3 text-xs font-semibold sm:h-9"
+              className="h-10 rounded-xl border border-border bg-background px-3 text-xs font-semibold focus:border-primary focus:outline-none sm:h-9"
             >
               <option value="all">{isZh ? '设备：全部' : 'Device: All'}</option>
               <option value="true">{isZh ? '设备：仅手机触屏可玩' : 'Mobile Ready Only'}</option>
@@ -249,7 +258,7 @@ export function GameDistributionPanel({ onSynced }: GameDistributionPanelProps) 
                 setAmount(Number(e.target.value));
                 setPage(1);
               }}
-              className="h-10 rounded-lg border border-border bg-background px-3 text-xs font-semibold sm:h-9"
+              className="h-10 rounded-xl border border-border bg-background px-3 font-mono text-xs font-semibold focus:border-primary focus:outline-none sm:h-9"
             >
               <option value={24}>{isZh ? '每页 24 款' : '24 / page'}</option>
               <option value={48}>{isZh ? '每页 48 款' : '48 / page'}</option>
@@ -260,7 +269,7 @@ export function GameDistributionPanel({ onSynced }: GameDistributionPanelProps) 
               type="button"
               onClick={loadCatalog}
               disabled={loading}
-              className="col-span-2 inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-semibold hover:border-primary sm:h-9"
+              className="col-span-2 inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-3 text-xs font-semibold hover:border-primary sm:h-9"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
               <span>{isZh ? '刷新' : 'Refresh'}</span>
@@ -292,7 +301,7 @@ export function GameDistributionPanel({ onSynced }: GameDistributionPanelProps) 
             >
               <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
-            <span className="text-xs font-bold tabular-nums">
+            <span className="font-mono text-xs font-bold tabular-nums">
               {isZh ? `第 ${page} 页` : `Page ${page}`}
             </span>
             <button
@@ -313,27 +322,27 @@ export function GameDistributionPanel({ onSynced }: GameDistributionPanelProps) 
         </div>
       )}
 
-      {/* Visual Catalog Preview Grid */}
+      {/* Ultrawide Visual Catalog Preview Grid */}
       {loading ? (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-          {Array.from({ length: 12 }).map((_, i) => (
-            <div key={i} className="aspect-video animate-pulse rounded-xl bg-card ring-1 ring-border" />
+        <div className="grid grid-cols-1 gap-4 min-[440px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 min-[2050px]:grid-cols-7">
+          {Array.from({ length: 14 }).map((_, i) => (
+            <div key={i} className="aspect-video animate-pulse rounded-2xl bg-card ring-1 ring-border" />
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3.5 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+        <div className="grid grid-cols-1 gap-4 min-[440px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 min-[2050px]:grid-cols-7">
           {items.map((item) => {
             const checked = selectedMd5s.includes(item.md5);
             return (
               <div
                 key={item.md5}
-                className={`group relative flex flex-col overflow-hidden rounded-xl border transition-[border-color,box-shadow] ${
+                className={`group relative flex flex-col overflow-hidden rounded-2xl border transition-[border-color,box-shadow] ${
                   checked
                     ? 'border-primary ring-2 ring-primary'
                     : 'border-border bg-card hover:border-primary/60'
                 }`}
               >
-                <label className="relative block aspect-video w-full cursor-pointer overflow-hidden bg-black">
+                <label className="relative block aspect-video w-full cursor-pointer overflow-hidden bg-stage">
                   <img
                     src={item.coverUrl}
                     alt={item.title}
@@ -356,7 +365,7 @@ export function GameDistributionPanel({ onSynced }: GameDistributionPanelProps) 
                         <span>{isZh ? '已入库' : 'Imported'}</span>
                       </span>
                     ) : item.mobileFriendly ? (
-                      <span className="inline-flex items-center gap-0.5 rounded-full bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-sky-300">
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-sky-300">
                         <Smartphone className="h-2.5 w-2.5" aria-hidden="true" />
                         <span>Mobile</span>
                       </span>
@@ -364,22 +373,26 @@ export function GameDistributionPanel({ onSynced }: GameDistributionPanelProps) 
                   </span>
                 </label>
 
-                <div className="flex flex-1 flex-col justify-between p-2.5">
+                <div className="flex flex-1 flex-col justify-between p-3">
                   <button
                     type="button"
                     onClick={() => toggleSelect(item.md5)}
                     className="text-left"
                   >
-                    <div className="line-clamp-1 text-xs font-bold text-foreground">
+                    <div className="line-clamp-1 font-display text-xs font-bold text-foreground">
                       {item.title}
                     </div>
-                    <div className="mt-0.5 flex items-center justify-between text-[11px] text-muted-foreground">
-                      <span>{isZh ? item.mappedCategoryNameZh : item.mappedCategoryNameEn}</span>
-                      <span>{item.subType || 'HTML5'}</span>
+                    <div className="mt-1 flex items-center justify-between text-[11px] text-muted-foreground">
+                      <span className="truncate">
+                        {isZh ? item.mappedCategoryNameZh : item.mappedCategoryNameEn}
+                      </span>
+                      <span className="shrink-0 font-mono text-[10.5px]">
+                        {item.subType || 'HTML5'}
+                      </span>
                     </div>
                   </button>
 
-                  <div className="mt-2 flex items-center justify-between border-t border-border/70 pt-1.5 text-[11px]">
+                  <div className="mt-2.5 flex items-center justify-between border-t border-border/70 pt-2 text-[11px]">
                     <span className="font-mono text-muted-foreground tabular-nums">
                       {item.width}×{item.height}
                     </span>

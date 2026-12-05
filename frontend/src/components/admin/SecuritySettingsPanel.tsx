@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import {
   AlertTriangle,
   Check,
+  CheckCircle2,
   Copy,
   KeyRound,
   Loader2,
@@ -125,13 +126,30 @@ export function SecuritySettingsPanel({ currentSlug }: { currentSlug: string }) 
     );
   }
 
+  const securityControls = isZh
+    ? [
+        '常规 /admin、/login、/wp-admin 等管理路径统一返回 404 Not Found',
+        '动态响应头自动注入 X-Robots-Tag: noindex, nofollow，禁止搜索引擎收录',
+        '管理会话采用 bcrypt 哈希 + HttpOnly HMAC 签名 Cookie 校验',
+      ]
+    : [
+        'Predictable /admin, /login, and /wp-admin routes strictly return 404 Not Found',
+        'X-Robots-Tag: noindex, nofollow prevents search engine indexing',
+        'Admin sessions protected by bcrypt credentials + HttpOnly HMAC cookies',
+      ];
+
   return (
-    <div className="space-y-6">
-      {/* Current Active Entry */}
-      <section className="rounded-2xl border border-border bg-card p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1.5">
-            <h2 className="font-display flex items-center gap-2 text-base font-bold text-foreground">
+    <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+      {/* Left Column: Current Active Entry + Security Posture */}
+      <section className="relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-xs xl:col-span-5">
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-[2px] bg-[#14C8B0]"
+        />
+
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <h2 className="font-display flex items-center gap-2 text-base font-extrabold text-foreground">
               <ShieldCheck className="h-4 w-4 text-[#14C8B0]" />
               <span>
                 {isZh ? '当前管理后台隐蔽入口地址' : 'Active Secret Admin Entry URL'}
@@ -139,19 +157,19 @@ export function SecuritySettingsPanel({ currentSlug }: { currentSlug: string }) 
             </h2>
             <p className="text-xs text-muted-foreground">
               {isZh
-                ? '常规 /admin、/login、/wp-admin 等常见管理路径均直接返回 404，防止自动化扫描器探测与撞库攻击。'
-                : 'Predictable paths such as /admin, /login, and /wp-admin strictly return 404 Not Found with zero fingerprinting.'}
+                ? '防止自动化扫描器探测与撞库攻击，仅持当前入口后缀可加载控制台。'
+                : 'Prevents automated probing and credential stuffing against common admin routes.'}
             </p>
           </div>
           {updatedAt && (
-            <span className="rounded-lg border border-border bg-background px-2.5 py-1 font-mono text-[11px] text-muted-foreground">
+            <span className="rounded-lg border border-border bg-background px-2.5 py-1 font-mono text-[10.5px] text-muted-foreground">
               {isZh ? '最近更新' : 'Updated'}: {new Date(updatedAt).toLocaleString()}
             </span>
           )}
         </div>
 
         <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center">
-          <div className="flex-1 truncate rounded-xl border border-border bg-background px-3.5 py-2.5 font-mono text-xs font-bold text-[#14C8B0] sm:text-sm">
+          <div className="flex-1 truncate rounded-xl border border-border bg-background px-3.5 py-2.5 font-mono text-xs font-bold text-[#0D9488] dark:text-[#14C8B0] sm:text-sm">
             {activeUrl}
           </div>
           <button
@@ -167,12 +185,32 @@ export function SecuritySettingsPanel({ currentSlug }: { currentSlug: string }) 
             <span>{isZh ? (copied ? '已复制' : '复制后台链接') : copied ? 'Copied' : 'Copy URL'}</span>
           </button>
         </div>
+
+        <div className="mt-5 space-y-2.5 border-t border-border/75 pt-4">
+          <div className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground">
+            {isZh ? 'ACTIVE PROTECTION // 防护策略清单' : 'ACTIVE PROTECTION // CHECKLIST'}
+          </div>
+          {securityControls.map((item) => (
+            <div key={item} className="flex items-start gap-2 text-xs text-muted-foreground">
+              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#14C8B0]" aria-hidden="true" />
+              <span className="leading-relaxed">{item}</span>
+            </div>
+          ))}
+        </div>
       </section>
 
-      {/* Modify Entry Slug */}
-      <form onSubmit={handleSave} className="rounded-2xl border border-border bg-card p-5 space-y-5">
+      {/* Right Column: Modify / Rotate Entry Slug */}
+      <form
+        onSubmit={handleSave}
+        className="relative space-y-5 overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-xs xl:col-span-7"
+      >
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-[2px] bg-[#38BDF8]"
+        />
+
         <div className="border-b border-border pb-4">
-          <h2 className="font-display flex items-center gap-2 text-base font-bold text-foreground">
+          <h2 className="font-display flex items-center gap-2 text-base font-extrabold text-foreground">
             <KeyRound className="h-4 w-4 text-primary" />
             <span>{isZh ? '修改或轮换后台路径' : 'Rotate or Customize Admin Entry Path'}</span>
           </h2>
@@ -222,13 +260,13 @@ export function SecuritySettingsPanel({ currentSlug }: { currentSlug: string }) 
             </div>
           </div>
 
-          <div className="rounded-xl border border-border/80 bg-background/70 px-3.5 py-2.5 font-mono text-xs text-muted-foreground">
+          <div className="rounded-xl border border-border/80 bg-background/75 px-3.5 py-2.5 font-mono text-xs text-muted-foreground">
             {isZh ? '生效后访问地址预览：' : 'Preview URL: '}
             <span className="font-bold text-foreground">{previewUrl}</span>
           </div>
         </div>
 
-        <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-700 dark:text-amber-300">
+        <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3.5 text-xs text-amber-800 dark:text-amber-300">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <p className="leading-relaxed">
             {isZh
@@ -238,7 +276,11 @@ export function SecuritySettingsPanel({ currentSlug }: { currentSlug: string }) 
         </div>
 
         <div className="flex justify-end">
-          <LoadingButton type="submit" loading={saving} className="gap-2 px-6">
+          <LoadingButton
+            type="submit"
+            loading={saving}
+            className="h-10 gap-2 rounded-xl border border-primary/80 border-b-2 border-b-[#B83E00] px-6 font-extrabold"
+          >
             <Save className="h-4 w-4" />
             <span>{isZh ? '保存并切换到新入口' : 'Save & Switch Entry Path'}</span>
           </LoadingButton>
