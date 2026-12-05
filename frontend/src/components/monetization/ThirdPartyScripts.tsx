@@ -4,17 +4,16 @@ import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import Script from 'next/script';
 import type { SiteSettings } from '@/lib/types';
-import { isPublicPortalPathname } from '@/lib/public-routes';
+import { isPublicPortalPathname, normalizeGtmContainerId } from '@/lib/public-routes';
 
 export const CONSENT_STORAGE_KEY = 'playdock_consent_v1';
 export const CONSENT_CHANGE_EVENT = 'playdock-consent-change';
-
-const GTM_ID_RE = /^GTM-[A-Z0-9]{4,16}$/;
 
 declare global {
   interface Window {
     adsbygoogle?: unknown[] & { requestNonPersonalizedAds?: number };
     dataLayer?: unknown[];
+    gtag?: (...args: unknown[]) => void;
   }
 }
 
@@ -36,8 +35,7 @@ export function ThirdPartyScripts({ settings }: { settings: SiteSettings }) {
   const prevPathRef = useRef<string | null>(null);
 
   const adsenseClient = settings.adsenseEnabled ? settings.adsenseClientId.trim() : '';
-  const rawGtm = settings.gtmContainerId.trim().toUpperCase();
-  const gtmId = GTM_ID_RE.test(rawGtm) ? rawGtm : '';
+  const gtmId = normalizeGtmContainerId(settings.gtmContainerId);
 
   useEffect(() => {
     if (!isPublicRoute) return;
@@ -87,23 +85,6 @@ export function ThirdPartyScripts({ settings }: { settings: SiteSettings }) {
           src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(adsenseClient)}`}
           crossOrigin="anonymous"
         />
-      )}
-
-      {gtmId && (
-        <>
-          <Script id="playdock-gtm" strategy="afterInteractive">
-            {`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${gtmId}');`}
-          </Script>
-          <noscript>
-            <iframe
-              src={`https://www.googletagmanager.com/ns.html?id=${encodeURIComponent(gtmId)}`}
-              height="0"
-              width="0"
-              style={{ display: 'none', visibility: 'hidden' }}
-              title="Google Tag Manager"
-            />
-          </noscript>
-        </>
       )}
     </>
   );

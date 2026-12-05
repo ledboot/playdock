@@ -2,9 +2,10 @@ import type { Metadata, Viewport } from 'next';
 import { JetBrains_Mono, Plus_Jakarta_Sans, Space_Grotesk } from 'next/font/google';
 import { ThemeProvider } from 'next-themes';
 import { Toaster } from 'sonner';
-import { getRequestLocale, getSiteUrl } from '@/lib/i18n/server';
+import { getRequestLocale, getRequestPathname, getSiteUrl } from '@/lib/i18n/server';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fetchSiteSettingsServer } from '@/lib/seo';
+import { isPublicPortalPathname, normalizeGtmContainerId } from '@/lib/public-routes';
 import { LanguageProvider } from '@/components/i18n/LanguageProvider';
 import { ThirdPartyScripts } from '@/components/monetization/ThirdPartyScripts';
 import { CookieConsentBanner } from '@/components/portal/CookieConsentBanner';
@@ -111,10 +112,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [locale, siteSettings] = await Promise.all([
+  const [locale, siteSettings, pathname] = await Promise.all([
     getRequestLocale(),
     fetchSiteSettingsServer(),
+    getRequestPathname(),
   ]);
+  const gtmId = normalizeGtmContainerId(siteSettings.gtmContainerId);
+  const showGtm = isPublicPortalPathname(pathname) && gtmId !== '';
 
   return (
     <html
@@ -123,10 +127,31 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       className={`${fontDisplay.variable} ${fontBody.variable} ${fontMono.variable}`}
     >
       <head>
+        {showGtm && (
+          <>
+            <script async src={`https://www.googletagmanager.com/gtm.js?id=${gtmId}`} />
+            <script
+              dangerouslySetInnerHTML={{
+                __html: `window.dataLayer = window.dataLayer || [];\nfunction gtag(){dataLayer.push(arguments);}\ngtag('js', new Date());`,
+              }}
+            />
+          </>
+        )}
         <link rel="preconnect" href="https://img.gamedistribution.com" crossOrigin="anonymous" />
         <link rel="preconnect" href="https://html5.gamedistribution.com" crossOrigin="anonymous" />
       </head>
       <body className="min-h-[100dvh] overflow-x-clip bg-background text-foreground antialiased">
+        {showGtm && (
+          <noscript>
+            <iframe
+              src={`https://www.googletagmanager.com/ns.html?id=${gtmId}`}
+              height="0"
+              width="0"
+              style={{ display: 'none', visibility: 'hidden' }}
+              title="Google Tag Manager"
+            />
+          </noscript>
+        )}
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-primary-foreground focus:shadow-lg"

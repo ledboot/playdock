@@ -7,6 +7,15 @@ const EXACT_PUBLIC_PATHS = new Set([
   '/contact',
 ]);
 
+const GTM_ID_RE = /^GTM-[A-Z0-9]{4,16}$/;
+
+/** Normalize and validate a Google Tag Manager container ID (returns "" if invalid). */
+export function normalizeGtmContainerId(raw: string | null | undefined): string {
+  if (!raw) return '';
+  const clean = raw.trim().toUpperCase();
+  return GTM_ID_RE.test(clean) ? clean : '';
+}
+
 export function isPublicPortalPathname(pathname: string | null | undefined): boolean {
   if (!pathname) return false;
   const normalized =

@@ -16,6 +16,11 @@ export async function getRequestLocale(explicitLang?: string | null): Promise<Lo
   return parseAcceptLanguage(headerStore.get('accept-language'));
 }
 
+export async function getRequestPathname(): Promise<string | null> {
+  const headerStore = await headers();
+  return headerStore.get('x-playdock-pathname');
+}
+
 export function getSiteUrl(): string {
   const siteUrlKey = 'NEXT_PUBLIC_SITE_URL';
   return (process.env[siteUrlKey] || 'https://playdock.top').replace(/\/+$/, '');

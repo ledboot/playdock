@@ -22,8 +22,10 @@ export function middleware(request: NextRequest) {
     return NextResponse.rewrite(rewriteUrl);
   }
 
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set('x-playdock-pathname', pathname);
+
   if (pathname === '/zh' || pathname === '/zh/') {
-    const requestHeaders = new Headers(request.headers);
     requestHeaders.set('x-playdock-lang', 'zh');
     const rewriteUrl = request.nextUrl.clone();
     rewriteUrl.pathname = '/';
@@ -37,7 +39,6 @@ export function middleware(request: NextRequest) {
 
   const langParam = searchParams.get('lang')?.trim().toLowerCase();
   if (langParam === 'zh' || langParam === 'zh-cn' || langParam === 'en' || langParam === 'en-us') {
-    const requestHeaders = new Headers(request.headers);
     requestHeaders.set('x-playdock-lang', langParam.startsWith('zh') ? 'zh' : 'en');
     return NextResponse.next({
       request: {
@@ -46,7 +47,11 @@ export function middleware(request: NextRequest) {
     });
   }
 
-  return NextResponse.next();
+  return NextResponse.next({
+    request: {
+      headers: requestHeaders,
+    },
+  });
 }
 
 export const config = {
