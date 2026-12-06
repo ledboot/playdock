@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import type { Category } from '@/lib/types';
 import { localizeCategory } from '@/lib/i18n/config';
+import { COLLECTIONS } from '@/lib/collections';
 import { useI18n } from '@/components/i18n/LanguageProvider';
 import { PlayDockLogoMark } from '@/components/icons/PlayDockIcons';
 
@@ -18,7 +19,7 @@ export function PortalFooter({ categories = [] }: PortalFooterProps) {
 
   return (
     <footer className="mt-12 border-t border-border/80 pt-8 pb-6 text-xs text-muted-foreground sm:mt-14">
-      <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-5">
         {/* Column 1: Brand & Mission */}
         <div className="space-y-3">
           <Link href="/" className="inline-flex items-center gap-2.5 text-foreground">
@@ -71,7 +72,29 @@ export function PortalFooter({ categories = [] }: PortalFooterProps) {
           </ul>
         </div>
 
-        {/* Column 3: Search & GEO / AI Discovery */}
+        {/* Column 3: Curated Collection Landing Pages */}
+        <div>
+          <h2 className="font-display mb-3 text-xs font-extrabold tracking-wider text-foreground uppercase">
+            {isZh ? '精选合集' : 'Curated Collections'}
+          </h2>
+          <ul className="space-y-2">
+            {COLLECTIONS.slice(0, 8).map((collection) => {
+              const href =
+                collection.slug === 'christmas-games'
+                  ? '/christmas-games'
+                  : `/collections/${encodeURIComponent(collection.slug)}`;
+              return (
+                <li key={collection.slug}>
+                  <Link href={href} className="transition-colors hover:text-primary">
+                    {isZh ? collection.h1Zh : collection.h1En}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        {/* Column 4: Search & GEO / AI Discovery */}
         <div>
           <h2 className="font-display mb-3 text-xs font-extrabold tracking-wider text-foreground uppercase">
             {isZh ? '开放索引与 AI 发现' : 'Platform & AI Index'}
@@ -100,7 +123,7 @@ export function PortalFooter({ categories = [] }: PortalFooterProps) {
           </ul>
         </div>
 
-        {/* Column 4: E-E-A-T & Legal Pages */}
+        {/* Column 5: E-E-A-T & Legal Pages */}
         <div>
           <h2 className="font-display mb-3 text-xs font-extrabold tracking-wider text-foreground uppercase">
             {isZh ? '关于与合规条款' : 'About & Compliance'}

@@ -11,6 +11,7 @@ import { api } from '@/lib/api';
 import { usePlayerStore } from '@/lib/player-store';
 import { sessionSeconds, trackEvent } from '@/lib/analytics';
 import { formatPlayCountLocalized, localizeGame } from '@/lib/i18n/config';
+import { buildGameTips } from '@/lib/game-tips';
 import { useI18n } from '@/components/i18n/LanguageProvider';
 import { DockIcon, pickCategoryHardwareColor } from '@/components/icons/PlayDockIcons';
 import { PortalHeader } from '@/components/portal/PortalHeader';
@@ -223,6 +224,7 @@ export function GameDetailClient({
   }, [slug, initialGame, initialRelated, recordRecentPlay, dict.detail.notFoundTitle]);
 
   const loc = game ? localizeGame(game, locale) : null;
+  const gameTips = game ? buildGameTips(game, locale === 'zh') : [];
   const [iframeSrc, setIframeSrc] = useState(
     game ? (game.sourceType === 'hosted' ? game.playUrl : game.sandboxUrl || game.playUrl) : '',
   );
@@ -828,6 +830,30 @@ export function GameDetailClient({
                         <p className="mt-2 break-words whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
                           {loc.controlsHint}
                         </p>
+                      </div>
+                    )}
+
+                    {/* Generated "how to play" tips — see lib/game-tips.ts */}
+                    {gameTips.length > 0 && (
+                      <div className="mt-4 rounded-xl border border-border bg-background p-3.5 sm:p-4">
+                        <div className="flex items-center gap-2 text-sm font-bold text-foreground">
+                          <DockIcon name="star" filled className="h-4 w-4 text-amber" />
+                          <span>{isZh ? '玩法要点' : 'How to Play: Key Tips'}</span>
+                        </div>
+                        <ul className="mt-2.5 space-y-2">
+                          {gameTips.map((tip, idx) => (
+                            <li
+                              key={idx}
+                              className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground sm:text-sm"
+                            >
+                              <DockIcon
+                                name={tip.icon}
+                                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary"
+                              />
+                              <span className="break-words">{tip.text}</span>
+                            </li>
+                          ))}
+                        </ul>
                       </div>
                     )}
 

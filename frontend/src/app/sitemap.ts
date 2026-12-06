@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import type { Category, GameListResponse } from '@/lib/types';
 import { getApiInternalUrl, getSiteUrl } from '@/lib/i18n/server';
+import { COLLECTIONS } from '@/lib/collections';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,6 +38,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     buildEntry(`${siteUrl}/terms`, `${siteUrl}/terms?lang=zh`, now, 'monthly', 0.4),
     buildEntry(`${siteUrl}/contact`, `${siteUrl}/contact?lang=zh`, now, 'monthly', 0.5),
   ];
+
+  // SEO collection landing pages (curated cross-genre intents)
+  for (const collection of COLLECTIONS) {
+    // The Christmas collection is served from its own root-level marketing URL.
+    const path = collection.slug === 'christmas-games' ? '/christmas-games' : `/collections/${collection.slug}`;
+    const collectionUrl = `${siteUrl}${path}`;
+    entries.push(
+      buildEntry(collectionUrl, `${collectionUrl}?lang=zh`, now, 'weekly', 0.9),
+    );
+  }
 
   // Include dedicated crawlable category hub pages
   try {
