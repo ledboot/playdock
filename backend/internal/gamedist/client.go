@@ -85,6 +85,8 @@ var categoryMap = map[string]CategoryMapping{
 	"mahjong":           {Slug: "puzzle-strategy", NameZh: "策略益智", NameEn: "Puzzle & Strategy", DescZh: "逻辑解谜、消除合体与策略布局", DescEn: "Clever logic puzzles, match-3, merge, and tactical strategy.", Accent: "#10B981", Order: 30},
 	"mahjong & connect": {Slug: "puzzle-strategy", NameZh: "策略益智", NameEn: "Puzzle & Strategy", DescZh: "逻辑解谜、消除合体与策略布局", DescEn: "Clever logic puzzles, match-3, merge, and tactical strategy.", Accent: "#10B981", Order: 30},
 	"board":             {Slug: "cards-board", NameZh: "棋牌桌面", NameEn: "Cards & Board", DescZh: "纸牌接龙、桌游对弈与经典棋牌", DescEn: "Solitaire, tabletop classics, and card battlers.", Accent: "#8B5CF6", Order: 55},
+	"educational":       {Slug: "brain-memory", NameZh: "脑力训练", NameEn: "Brain & Memory", DescZh: "空间记忆与专注力阶梯闯关", DescEn: "Spatial memory, attention drills, and step-by-step brain training.", Accent: "#7C3AED", Order: 50},
+	"education":         {Slug: "brain-memory", NameZh: "脑力训练", NameEn: "Brain & Memory", DescZh: "空间记忆与专注力阶梯闯关", DescEn: "Spatial memory, attention drills, and step-by-step brain training.", Accent: "#7C3AED", Order: 50},
 	"cards":             {Slug: "cards-board", NameZh: "棋牌桌面", NameEn: "Cards & Board", DescZh: "纸牌接龙、桌游对弈与经典棋牌", DescEn: "Solitaire, tabletop classics, and card battlers.", Accent: "#8B5CF6", Order: 55},
 	"racing":            {Slug: "racing-driving", NameZh: "赛车竞速", NameEn: "Racing & Driving", DescZh: "极限漂移、摩托特技与赛道狂飙", DescEn: "High-speed drifting, stunt bikes, and circuit racing.", Accent: "#F59E0B", Order: 25},
 	"racing & driving":  {Slug: "racing-driving", NameZh: "赛车竞速", NameEn: "Racing & Driving", DescZh: "极限漂移、摩托特技与赛道狂飙", DescEn: "High-speed drifting, stunt bikes, and circuit racing.", Accent: "#F59E0B", Order: 25},
