@@ -99,6 +99,22 @@ func (a *API) handleAdminUpdateSiteSettings(w http.ResponseWriter, r *http.Reque
 	writeJSON(w, http.StatusOK, updated)
 }
 
+// collectionLandingPaths are the curated SEO landing pages served by the
+// frontend. The Christmas page lives at the root rather than under /collections
+// so it can be used as a standalone marketing URL.
+var collectionLandingPaths = []string{
+	"/collections/free-browser-games",
+	"/collections/games-without-download",
+	"/collections/instant-play-games",
+	"/collections/mobile-browser-games",
+	"/collections/two-player-games",
+	"/collections/io-games",
+	"/collections/idle-clicker-games",
+	"/collections/three-d-browser-games",
+	"/collections/retro-arcade-games",
+	"/christmas-games",
+}
+
 func (a *API) handleAdminIndexNowPing(w http.ResponseWriter, r *http.Request) {
 	settings, err := a.store.GetSiteSettings(r.Context(), a.cfg)
 	if err != nil {
@@ -135,6 +151,12 @@ func (a *API) handleAdminIndexNowPing(w http.ResponseWriter, r *http.Request) {
 	addURL(siteURL + "/privacy")
 	addURL(siteURL + "/terms")
 	addURL(siteURL + "/contact")
+
+	// Curated collection landing pages. Mirrors frontend/src/lib/collections.ts;
+	// keep the two lists in sync when adding a new landing page.
+	for _, path := range collectionLandingPaths {
+		addURL(siteURL + path)
+	}
 
 	if cats, catErr := a.store.ListCategories(r.Context()); catErr == nil {
 		for _, c := range cats {
