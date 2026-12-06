@@ -102,6 +102,7 @@ func (a *API) registerRoutes() {
 	// GameDistribution Official Catalog Integration
 	a.mux.Handle("GET /api/admin/gamedistribution/catalog", a.requireAdmin(http.HandlerFunc(a.handleAdminGDCatalog)))
 	a.mux.Handle("POST /api/admin/gamedistribution/sync", a.requireAdmin(http.HandlerFunc(a.handleAdminGDSync)))
+	a.mux.Handle("POST /api/admin/gamedistribution/bulk-sync", a.requireAdmin(http.HandlerFunc(a.handleAdminGDBulkSync)))
 
 	// Admin Reports Queue (P0)
 	a.mux.Handle("GET /api/admin/reports", a.requireAdmin(http.HandlerFunc(a.handleAdminListReports)))

@@ -8,6 +8,7 @@ import {
   CloudDownload,
   ExternalLink,
   Globe,
+  Layers,
   RefreshCw,
   Smartphone,
 } from 'lucide-react';
@@ -53,6 +54,7 @@ export function GameDistributionPanel({ onSynced }: GameDistributionPanelProps) 
   const [selectedMd5s, setSelectedMd5s] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [bulkSyncing, setBulkSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const loadCatalog = useCallback(async () => {
@@ -119,6 +121,39 @@ export function GameDistributionPanel({ onSynced }: GameDistributionPanelProps) 
       toast.error(err instanceof Error ? err.message : 'Sync failed');
     } finally {
       setSyncing(false);
+    }
+  }
+
+  async function handleBulkSync() {
+    setBulkSyncing(true);
+    try {
+      const res = await api.bulkSyncGameDistribution({
+        pagesPerCategory: 3,
+        amountPerPage: 100,
+        mobile,
+        autoPublish,
+        featureCount: 6,
+        maxTotal: 600,
+      });
+      const laneCount = Object.keys(res.byCategory).length;
+      toast.success(
+        isZh
+          ? `全量采集完成：扫描 ${res.fetched} 条，去重后 ${res.total} 款，新增 ${res.imported} 款，更新 ${res.updated} 款，覆盖 ${laneCount} 个分类`
+          : `Bulk sync done: ${res.fetched} scanned, ${res.total} unique, ${res.imported} imported, ${res.updated} updated across ${laneCount} lanes`,
+      );
+      if (res.errors.length > 0) {
+        toast.warning(
+          isZh
+            ? `${res.errors.length} 个分类页拉取失败，可稍后重试`
+            : `${res.errors.length} category pages failed; retry later`,
+        );
+      }
+      onSynced();
+      loadCatalog();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Bulk sync failed');
+    } finally {
+      setBulkSyncing(false);
     }
   }
 
@@ -198,6 +233,18 @@ export function GameDistributionPanel({ onSynced }: GameDistributionPanelProps) 
                   ? `一键采集本页 (${items.length} 款)`
                   : `Sync Full Page (${items.length})`}
               </span>
+            </LoadingButton>
+
+            <LoadingButton
+              type="button"
+              size="sm"
+              variant="outline"
+              loading={bulkSyncing}
+              onClick={handleBulkSync}
+              className="h-10 gap-1.5 rounded-xl border-[#14C8B0]/45 px-4 font-bold text-[#0D9488] dark:text-[#14C8B0]"
+            >
+              <Layers className="h-4 w-4" aria-hidden="true" />
+              <span>{isZh ? '全库批量采集' : 'Bulk Fill Catalog'}</span>
             </LoadingButton>
           </div>
         </div>

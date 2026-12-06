@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import gsap from 'gsap';
@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import type { Category, Game, SiteSettings } from '@/lib/types';
 import { api } from '@/lib/api';
 import { usePlayerStore } from '@/lib/player-store';
+import { sessionSeconds, trackEvent } from '@/lib/analytics';
 import { formatPlayCountLocalized, localizeGame } from '@/lib/i18n/config';
 import { useI18n } from '@/components/i18n/LanguageProvider';
 import { DockIcon, pickCategoryHardwareColor } from '@/components/icons/PlayDockIcons';
@@ -69,6 +70,47 @@ export function GameDetailClient({
   const [hoverRating, setHoverRating] = useState(0);
   const [userRating, setUserRating] = useState(0);
   const [submittingRating, setSubmittingRating] = useState(false);
+
+  // Play-session telemetry: stamped when the stage first launches, closed on the
+  // way out so GA4 can report real engagement time instead of bounce noise.
+  const sessionRef = useRef<{ slug: string; startedAt: number } | null>(null);
+  const sessionClosedRef = useRef<string | null>(null);
+
+  const closeSession = useCallback(() => {
+    const active = sessionRef.current;
+    if (!active || sessionClosedRef.current === active.slug) return;
+    const seconds = sessionSeconds(active.startedAt);
+    if (!seconds) return;
+    sessionClosedRef.current = active.slug;
+    trackEvent('game_session_end', {
+      game_slug: active.slug,
+      engagement_seconds: seconds,
+    });
+  }, []);
+
+  // fire game_start once the stage actually shows a playable frame
+  useEffect(() => {
+    if (!game || !stageLaunched) return;
+    if (sessionRef.current?.slug === game.slug) return;
+    closeSession();
+    sessionRef.current = { slug: game.slug, startedAt: Date.now() };
+    trackEvent('game_start', {
+      game_slug: game.slug,
+      game_title: game.titleEn || game.title,
+      category: game.categorySlug || '',
+      provider: game.provider || '',
+      source_type: game.sourceType || '',
+    });
+  }, [game, stageLaunched, closeSession]);
+
+  // close the session on unload so average engagement time is measurable
+  useEffect(() => {
+    window.addEventListener('pagehide', closeSession);
+    return () => {
+      window.removeEventListener('pagehide', closeSession);
+      closeSession();
+    };
+  }, [closeSession]);
 
   useEffect(() => {
     const isCoarse = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
@@ -641,6 +683,45 @@ export function GameDetailClient({
                               <span className="hidden min-[420px]:inline">
                                 {favActive ? dict.detail.favorited : dict.detail.favorite}
                               </span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const shareUrl =
+                                  typeof window !== 'undefined'
+                                    ? window.location.href
+                                    : '';
+                                trackEvent('share_click', {
+                                  game_slug: game.slug,
+                                  method:
+                                    typeof navigator !== 'undefined' &&
+                                    typeof navigator.share === 'function'
+                                      ? 'native'
+                                      : 'clipboard',
+                                });
+                                try {
+                                  if (
+                                    typeof navigator !== 'undefined' &&
+                                    typeof navigator.share === 'function'
+                                  ) {
+                                    await navigator.share({
+                                      title: loc.title,
+                                      url: shareUrl,
+                                    });
+                                  } else if (shareUrl) {
+                                    await navigator.clipboard.writeText(shareUrl);
+                                    toast.success(isZh ? '链接已复制' : 'Link copied');
+                                  }
+                                } catch {
+                                  // user dismissed the native share sheet
+                                }
+                              }}
+                              aria-label={isZh ? '分享这款游戏' : 'Share this game'}
+                              title={isZh ? '分享这款游戏' : 'Share this game'}
+                              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-slate-100 transition-colors hover:bg-white/15 active:scale-95"
+                            >
+                              <DockIcon name="share" className="h-4 w-4" />
                             </button>
 
                             <ReportGameDialog slug={game.slug} title={loc.title} />

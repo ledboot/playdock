@@ -205,6 +205,28 @@ export interface GDSyncResult {
   games: Game[];
 }
 
+export interface GDBulkSyncRequest {
+  categories?: string[];
+  pagesPerCategory?: number;
+  amountPerPage?: number;
+  mobile?: string;
+  autoPublish: boolean;
+  featureCount?: number;
+  maxTotal?: number;
+}
+
+export interface GDBulkSyncResult {
+  categories: string[];
+  requests: number;
+  fetched: number;
+  total: number;
+  written: number;
+  imported: number;
+  updated: number;
+  byCategory: Record<string, number>;
+  errors: string[];
+}
+
 export interface AuditLog {
   id: number;
   actor: string;

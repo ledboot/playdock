@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
+import { trackEvent } from './analytics';
+
 const RECENT_KEY = 'playdock_recent_games_v2';
 const FAVORITES_KEY = 'playdock_favorite_games_v2';
 const SYNC_EVENT = 'playdock-player-store-sync';
@@ -74,6 +76,10 @@ export function usePlayerStore() {
     const exists = current.includes(slug);
     const next = exists ? current.filter((s) => s !== slug) : [slug, ...current].slice(0, 48);
     writeJson(FAVORITES_KEY, next);
+    trackEvent(exists ? 'favorite_remove' : 'favorite_add', {
+      game_slug: slug,
+      favorites_total: next.length,
+    });
     return !exists;
   }, []);
 

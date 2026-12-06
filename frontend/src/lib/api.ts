@@ -8,6 +8,8 @@ import type {
   Category,
   CategoryInput,
   GDPreviewItem,
+  GDBulkSyncRequest,
+  GDBulkSyncResult,
   GDSyncRequest,
   GDSyncResult,
   Game,
@@ -188,6 +190,13 @@ export const api = {
 
   syncGameDistribution(payload: GDSyncRequest): Promise<GDSyncResult> {
     return request('/api/admin/gamedistribution/sync', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  bulkSyncGameDistribution(payload: GDBulkSyncRequest): Promise<GDBulkSyncResult> {
+    return request('/api/admin/gamedistribution/bulk-sync', {
       method: 'POST',
       body: JSON.stringify(payload),
     });

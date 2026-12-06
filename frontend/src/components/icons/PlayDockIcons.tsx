@@ -93,6 +93,7 @@ export type DockIconName =
   | 'reload'
   | 'external'
   | 'report'
+  | 'share'
   | 'trash'
   | 'sort'
   | 'sun'
@@ -433,6 +434,17 @@ function renderGlyph(name: DockIconName, filled: boolean) {
           <line x1="4" y1="6" x2="20" y2="6" />
           <polyline points="9,6 9,3.5 15,3.5 15,6" />
           <polygon points="6.5,6 17.5,6 16.5,20.5 7.5,20.5" />
+        </>
+      );
+
+    case 'share':
+      return (
+        <>
+          <circle cx="18" cy="5.5" r="2.6" />
+          <circle cx="6" cy="12" r="2.6" />
+          <circle cx="18" cy="18.5" r="2.6" />
+          <line x1="8.3" y1="10.8" x2="15.7" y2="6.7" />
+          <line x1="8.3" y1="13.2" x2="15.7" y2="17.3" />
         </>
       );
 

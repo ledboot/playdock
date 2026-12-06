@@ -215,6 +215,31 @@ type GDSyncResult struct {
 	Games    []Game `json:"games"`
 }
 
+// BulkGDSyncRequest walks several catalog pages per category in one call so the
+// store can grow from a preview handful to a real catalog without hand-clicking
+// every page. All fields are optional; sensible defaults apply.
+type BulkGDSyncRequest struct {
+	Categories       []string `json:"categories"`       // empty = every mapped storefront category
+	PagesPerCategory int      `json:"pagesPerCategory"` // default 3, capped at 10
+	AmountPerPage    int      `json:"amountPerPage"`    // default/ceiling 100 (upstream max)
+	Mobile           string   `json:"mobile"`           // all | true | false
+	AutoPublish      bool     `json:"autoPublish"`
+	FeatureCount     int      `json:"featureCount"`
+	MaxTotal         int      `json:"maxTotal"` // stop after N unique titles, default 600
+}
+
+type BulkGDSyncResult struct {
+	Categories []string       `json:"categories"`
+	Requests   int            `json:"requests"`
+	Fetched    int            `json:"fetched"`
+	Total      int            `json:"total"` // unique titles discovered
+	Written    int            `json:"written"`
+	Imported   int            `json:"imported"`
+	Updated    int            `json:"updated"`
+	ByCategory map[string]int `json:"byCategory"`
+	Errors     []string       `json:"errors"`
+}
+
 type AuditLog struct {
 	ID         int64     `json:"id"`
 	Actor      string    `json:"actor"`
