@@ -1,30 +1,52 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import type { Game } from '@/lib/types';
-import { localizeGame } from '@/lib/i18n/config';
+import { localizeGame, localizeHref, resolveRouteLocale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import { getApiInternalUrl, getRequestLocale, getSiteUrl } from '@/lib/i18n/server';
-import { absoluteMediaUrl, buildBilingualAlternates, fetchSiteSettingsServer } from '@/lib/seo';
+import { getApiInternalUrl, getSiteUrl } from '@/lib/i18n/server';
+import {
+  FetchHttpError,
+  PORTAL_REVALIDATE_SECONDS,
+  absoluteMediaUrl,
+  buildBilingualAlternates,
+  fetchSiteSettingsServer,
+  slimGameForCard,
+  slimSiteSettingsForClient,
+} from '@/lib/seo';
 import { GameDetailClient, type GameFaqItem } from '@/components/portal/GameDetailClient';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
+export const dynamicParams = true;
 
-interface DetailSearchParams {
-  lang?: string;
+export function generateStaticParams() {
+  return [];
+}
+
+function assertValidLocale(raw: string): 'en' | 'zh' {
+  if (raw !== 'en' && raw !== 'zh') notFound();
+  return resolveRouteLocale(raw);
 }
 
 async function fetchGameServer(slug: string): Promise<{ game: Game; related: Game[] } | null> {
-  try {
-    const res = await fetch(`${getApiInternalUrl()}/api/games/${encodeURIComponent(slug)}`, {
-      cache: 'no-store',
-    });
-    if (!res.ok) return null;
-    return (await res.json()) as { game: Game; related: Game[] };
-  } catch {
+  const url = `${getApiInternalUrl()}/api/games/${encodeURIComponent(slug)}`;
+  const res = await fetch(url, {
+    next: { revalidate: PORTAL_REVALIDATE_SECONDS },
+  });
+  if (res.status === 404) {
     return null;
   }
+  if (!res.ok) {
+    throw new FetchHttpError(url, res.status);
+  }
+  return (await res.json()) as { game: Game; related: Game[] };
 }
 
-function buildGameFaqs(game: Game, title: string, controlsHint: string, isZh: boolean): GameFaqItem[] {
+function buildGameFaqs(
+  game: Game,
+  title: string,
+  controlsHint: string,
+  isZh: boolean,
+): GameFaqItem[] {
   const inputLabels = (game.inputModes || []).join(', ') || (isZh ? '键鼠/触屏' : 'Keyboard / Mouse');
   if (isZh) {
     return [
@@ -83,14 +105,11 @@ function buildGameFaqs(game: Game, title: string, controlsHint: string, isZh: bo
 
 export async function generateMetadata({
   params,
-  searchParams,
 }: {
-  params: Promise<{ slug: string }>;
-  searchParams: Promise<DetailSearchParams>;
+  params: Promise<{ locale: string; slug: string }>;
 }): Promise<Metadata> {
-  const { slug } = await params;
-  const sp = await searchParams;
-  const locale = await getRequestLocale(sp.lang);
+  const { locale: rawLocale, slug } = await params;
+  const locale = assertValidLocale(rawLocale);
   const dict = getDictionary(locale);
   const siteUrl = getSiteUrl();
   const data = await fetchGameServer(slug);
@@ -106,7 +125,10 @@ export async function generateMetadata({
   const loc = localizeGame(game, locale);
   const pageTitle = `${loc.title} - ${dict.seo.gameTitleSuffix}`;
   const description = loc.tagline || loc.description || dict.seo.gameDefaultDesc(loc.title);
-  const alternates = buildBilingualAlternates(`/games/${encodeURIComponent(game.slug)}`, sp.lang);
+  const alternates = buildBilingualAlternates(
+    `/games/${encodeURIComponent(game.slug)}`,
+    locale,
+  );
   const ogImage = absoluteMediaUrl(game.coverUrl, siteUrl);
 
   const keywords = [
@@ -151,14 +173,11 @@ export async function generateMetadata({
 
 export default async function GameDetailPage({
   params,
-  searchParams,
 }: {
-  params: Promise<{ slug: string }>;
-  searchParams: Promise<DetailSearchParams>;
+  params: Promise<{ locale: string; slug: string }>;
 }) {
-  const { slug } = await params;
-  const sp = await searchParams;
-  const locale = await getRequestLocale(sp.lang);
+  const { locale: rawLocale, slug } = await params;
+  const locale = assertValidLocale(rawLocale);
   const dict = getDictionary(locale);
   const siteUrl = getSiteUrl();
   const isZh = locale === 'zh';
@@ -168,133 +187,127 @@ export default async function GameDetailPage({
     fetchSiteSettingsServer(),
   ]);
 
-  let videoGameJsonLd: Record<string, unknown> | null = null;
-  let breadcrumbJsonLd: Record<string, unknown> | null = null;
-  let faqJsonLd: Record<string, unknown> | null = null;
-  let gameFaqs: GameFaqItem[] = [];
+  if (!data || data.game.status !== 'published') {
+    notFound();
+  }
 
-  if (data && data.game.status === 'published') {
-    const game = data.game;
-    const loc = localizeGame(game, locale);
-    const imgUrl = absoluteMediaUrl(game.coverUrl, siteUrl);
+  const game = data.game;
+  const loc = localizeGame(game, locale);
+  const imgUrl = absoluteMediaUrl(game.coverUrl, siteUrl);
+  const gameUrl = `${siteUrl}${localizeHref(`/games/${encodeURIComponent(game.slug)}`, locale)}`;
+  const homeUrl =
+    localizeHref('/', locale) === '/' ? siteUrl : `${siteUrl}${localizeHref('/', locale)}`;
 
-    gameFaqs = buildGameFaqs(game, loc.title, loc.controlsHint, isZh);
+  const gameFaqs = buildGameFaqs(game, loc.title, loc.controlsHint, isZh);
 
-    videoGameJsonLd = {
-      '@context': 'https://schema.org',
-      '@type': 'VideoGame',
-      name: loc.title,
-      ...(game.titleEn && game.titleEn !== loc.title ? { alternateName: game.titleEn } : {}),
-      description: loc.description || loc.tagline,
-      url: `${siteUrl}/games/${encodeURIComponent(game.slug)}`,
-      image: imgUrl,
-      genre: loc.categoryName || 'Web Game',
-      gamePlatform: game.mobileFriendly
-        ? ['Web Browser', 'HTML5', 'Mobile Web']
-        : ['Web Browser', 'HTML5'],
-      applicationCategory: 'Game',
-      operatingSystem: 'Any',
-      browserRequirements: 'Requires HTML5 / WebGL capable modern browser',
-      isAccessibleForFree: true,
-      inLanguage: ['en', 'zh-CN'],
-      playMode: 'SinglePlayer',
-      author: {
-        '@type': 'Organization',
-        name: game.developer,
-      },
-      publisher: {
-        '@type': 'Organization',
-        name: 'PlayDock',
-        url: siteUrl,
-      },
-      softwareVersion: game.version,
-      offers: {
-        '@type': 'Offer',
-        price: '0',
-        priceCurrency: 'USD',
-        availability: 'https://schema.org/InStock',
-      },
-      ...(game.ratingCount > 0
-        ? {
-            aggregateRating: {
-              '@type': 'AggregateRating',
-              ratingValue: game.ratingAvg,
-              ratingCount: game.ratingCount,
-              bestRating: 5,
-              worstRating: 1,
-            },
-          }
-        : {}),
-    };
+  const videoGameJsonLd: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'VideoGame',
+    name: loc.title,
+    ...(game.titleEn && game.titleEn !== loc.title ? { alternateName: game.titleEn } : {}),
+    description: loc.description || loc.tagline,
+    url: gameUrl,
+    image: imgUrl,
+    genre: loc.categoryName || 'Web Game',
+    gamePlatform: game.mobileFriendly
+      ? ['Web Browser', 'HTML5', 'Mobile Web']
+      : ['Web Browser', 'HTML5'],
+    applicationCategory: 'Game',
+    operatingSystem: 'Any',
+    browserRequirements: 'Requires HTML5 / WebGL capable modern browser',
+    isAccessibleForFree: true,
+    inLanguage: ['en', 'zh-CN'],
+    playMode: 'SinglePlayer',
+    author: {
+      '@type': 'Organization',
+      name: game.developer,
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'PlayDock',
+      url: siteUrl,
+    },
+    softwareVersion: game.version,
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+      availability: 'https://schema.org/InStock',
+    },
+    ...(game.ratingCount > 0
+      ? {
+          aggregateRating: {
+            '@type': 'AggregateRating',
+            ratingValue: game.ratingAvg,
+            ratingCount: game.ratingCount,
+            bestRating: 5,
+            worstRating: 1,
+          },
+        }
+      : {}),
+  };
 
-    const crumbs: Array<Record<string, unknown>> = [
-      {
-        '@type': 'ListItem',
-        position: 1,
-        name: dict.nav.home,
-        item: siteUrl,
-      },
-    ];
-    if (loc.categoryName && game.categorySlug) {
-      crumbs.push({
-        '@type': 'ListItem',
-        position: 2,
-        name: loc.categoryName,
-        item: `${siteUrl}/category/${encodeURIComponent(game.categorySlug)}`,
-      });
-    }
+  const crumbs: Array<Record<string, unknown>> = [
+    {
+      '@type': 'ListItem',
+      position: 1,
+      name: dict.nav.home,
+      item: homeUrl,
+    },
+  ];
+  if (loc.categoryName && game.categorySlug) {
     crumbs.push({
       '@type': 'ListItem',
-      position: crumbs.length + 1,
-      name: loc.title,
-      item: `${siteUrl}/games/${encodeURIComponent(game.slug)}`,
+      position: 2,
+      name: loc.categoryName,
+      item: `${siteUrl}${localizeHref(`/category/${encodeURIComponent(game.categorySlug)}`, locale)}`,
     });
-
-    breadcrumbJsonLd = {
-      '@context': 'https://schema.org',
-      '@type': 'BreadcrumbList',
-      itemListElement: crumbs,
-    };
-
-    faqJsonLd = {
-      '@context': 'https://schema.org',
-      '@type': 'FAQPage',
-      mainEntity: gameFaqs.map((item) => ({
-        '@type': 'Question',
-        name: item.q,
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: item.a,
-        },
-      })),
-    };
   }
+  crumbs.push({
+    '@type': 'ListItem',
+    position: crumbs.length + 1,
+    name: loc.title,
+    item: gameUrl,
+  });
+
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs,
+  };
+
+  const faqJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: gameFaqs.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.a,
+      },
+    })),
+  };
 
   return (
     <>
-      {videoGameJsonLd && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(videoGameJsonLd) }}
-        />
-      )}
-      {breadcrumbJsonLd && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
-        />
-      )}
-      {faqJsonLd && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
-        />
-      )}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(videoGameJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+      />
       <GameDetailClient
         slug={slug}
-        initialGame={data?.game ?? null}
-        initialRelated={data?.related ?? []}
-        siteSettings={siteSettings}
+        initialGame={game}
+        initialRelated={data.related.map((g) => slimGameForCard(g))}
+        siteSettings={slimSiteSettingsForClient(siteSettings)}
         faqs={gameFaqs}
       />
     </>

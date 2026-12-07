@@ -1,15 +1,23 @@
 import type { Metadata, Viewport } from 'next';
-import { JetBrains_Mono, Plus_Jakarta_Sans, Space_Grotesk } from 'next/font/google';
+import { notFound } from 'next/navigation';
 import { ThemeProvider } from 'next-themes';
 import { Toaster } from 'sonner';
-import { getRequestLocale, getRequestPathname, getSiteUrl } from '@/lib/i18n/server';
+import { fontBody, fontDisplay, fontMono } from '@/lib/fonts';
+import { getSiteUrl } from '@/lib/i18n/server';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import { fetchSiteSettingsServer } from '@/lib/seo';
-import { isPublicPortalPathname, normalizeGtmContainerId } from '@/lib/public-routes';
+import { fetchSiteSettingsServer, slimSiteSettingsForClient } from '@/lib/seo';
+import { normalizeGtmContainerId } from '@/lib/public-routes';
 import { LanguageProvider } from '@/components/i18n/LanguageProvider';
 import { ThirdPartyScripts } from '@/components/monetization/ThirdPartyScripts';
 import { CookieConsentBanner } from '@/components/portal/CookieConsentBanner';
-import './globals.css';
+import '@/app/globals.css';
+
+export const revalidate = 3600;
+export const dynamicParams = true;
+
+export function generateStaticParams() {
+  return [];
+}
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -21,34 +29,21 @@ export const viewport: Viewport = {
   ],
 };
 
-const fontDisplay = Space_Grotesk({
-  subsets: ['latin'],
-  weight: ['500', '600', '700'],
-  variable: '--font-display',
-  display: 'swap',
-});
+function parseLocaleOrNotFound(raw: string): 'en' | 'zh' {
+  if (raw === 'en' || raw === 'zh') return raw;
+  notFound();
+}
 
-const fontBody = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-body',
-  display: 'swap',
-});
-
-const fontMono = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-mono',
-  display: 'swap',
-});
-
-export async function generateMetadata(): Promise<Metadata> {
-  const [locale, siteSettings] = await Promise.all([
-    getRequestLocale(),
-    fetchSiteSettingsServer(),
-  ]);
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale: rawLocale } = await params;
+  const locale = parseLocaleOrNotFound(rawLocale);
   const dict = getDictionary(locale);
   const siteUrl = getSiteUrl();
+  const siteSettings = await fetchSiteSettingsServer();
 
   const verificationOther: Record<string, string> = {};
   if (siteSettings.bingVerificationCode) {
@@ -85,7 +80,7 @@ export async function generateMetadata(): Promise<Metadata> {
       : {}),
     openGraph: {
       type: 'website',
-      url: siteUrl,
+      url: locale === 'zh' ? `${siteUrl}/zh` : siteUrl,
       siteName: dict.brandName,
       title: dict.seo.siteTitle,
       description: dict.seo.siteDescription,
@@ -111,14 +106,18 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [locale, siteSettings, pathname] = await Promise.all([
-    getRequestLocale(),
-    fetchSiteSettingsServer(),
-    getRequestPathname(),
-  ]);
+export default async function PortalLocaleLayout({
+  children,
+  params,
+}: {
+  children: React.ReactNode;
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale: rawLocale } = await params;
+  const locale = parseLocaleOrNotFound(rawLocale);
+  const siteSettings = await fetchSiteSettingsServer();
   const gtmId = normalizeGtmContainerId(siteSettings.gtmContainerId);
-  const showGtm = isPublicPortalPathname(pathname) && gtmId !== '';
+  const showGtm = gtmId !== '';
 
   return (
     <html
@@ -162,7 +161,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <LanguageProvider initialLocale={locale}>
             {children}
             <CookieConsentBanner />
-            <ThirdPartyScripts settings={siteSettings} />
+            <ThirdPartyScripts settings={slimSiteSettingsForClient(siteSettings)} />
             <Toaster position="bottom-right" richColors closeButton />
           </LanguageProvider>
         </ThemeProvider>

@@ -1,7 +1,9 @@
 import type { MetadataRoute } from 'next';
 import type { Category, GameListResponse } from '@/lib/types';
+import { localizeHref } from '@/lib/i18n/config';
 import { getApiInternalUrl, getSiteUrl } from '@/lib/i18n/server';
 import { COLLECTIONS } from '@/lib/collections';
+import { PORTAL_REVALIDATE_SECONDS } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,34 +35,39 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const entries: MetadataRoute.Sitemap = [
     buildEntry(siteUrl, `${siteUrl}/zh`, now, 'daily', 1),
-    buildEntry(`${siteUrl}/about`, `${siteUrl}/about?lang=zh`, now, 'monthly', 0.5),
-    buildEntry(`${siteUrl}/privacy`, `${siteUrl}/privacy?lang=zh`, now, 'monthly', 0.4),
-    buildEntry(`${siteUrl}/terms`, `${siteUrl}/terms?lang=zh`, now, 'monthly', 0.4),
-    buildEntry(`${siteUrl}/contact`, `${siteUrl}/contact?lang=zh`, now, 'monthly', 0.5),
+    buildEntry(`${siteUrl}/about`, `${siteUrl}/zh/about`, now, 'monthly', 0.5),
+    buildEntry(`${siteUrl}/privacy`, `${siteUrl}/zh/privacy`, now, 'monthly', 0.4),
+    buildEntry(`${siteUrl}/terms`, `${siteUrl}/zh/terms`, now, 'monthly', 0.4),
+    buildEntry(`${siteUrl}/contact`, `${siteUrl}/zh/contact`, now, 'monthly', 0.5),
   ];
 
   // SEO collection landing pages (curated cross-genre intents)
   for (const collection of COLLECTIONS) {
     // The Christmas collection is served from its own root-level marketing URL.
-    const path = collection.slug === 'christmas-games' ? '/christmas-games' : `/collections/${collection.slug}`;
+    const path =
+      collection.slug === 'christmas-games'
+        ? '/christmas-games'
+        : `/collections/${collection.slug}`;
     const collectionUrl = `${siteUrl}${path}`;
     entries.push(
-      buildEntry(collectionUrl, `${collectionUrl}?lang=zh`, now, 'weekly', 0.9),
+      buildEntry(collectionUrl, `${siteUrl}${localizeHref(path, 'zh')}`, now, 'weekly', 0.9),
     );
   }
 
   // Include dedicated crawlable category hub pages
   try {
-    const catRes = await fetch(`${apiUrl}/api/categories`, { cache: 'no-store' });
+    const catRes = await fetch(`${apiUrl}/api/categories`, {
+      next: { revalidate: PORTAL_REVALIDATE_SECONDS },
+    });
     if (catRes.ok) {
       const catData = (await catRes.json()) as { items: Category[] };
       for (const cat of catData.items) {
         if (cat.publishedCount > 0) {
-          const catUrl = `${siteUrl}/category/${encodeURIComponent(cat.slug)}`;
+          const catPath = `/category/${encodeURIComponent(cat.slug)}`;
           entries.push(
             buildEntry(
-              catUrl,
-              `${catUrl}?lang=zh`,
+              `${siteUrl}${catPath}`,
+              `${siteUrl}${localizeHref(catPath, 'zh')}`,
               new Date(cat.createdAt || now),
               'daily',
               0.85,
@@ -79,18 +86,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     let totalPages = 1;
     while (page <= totalPages && page <= 50) {
       const res = await fetch(`${apiUrl}/api/games?page=${page}&pageSize=100`, {
-        cache: 'no-store',
+        next: { revalidate: PORTAL_REVALIDATE_SECONDS },
       });
       if (!res.ok) break;
       const data = (await res.json()) as GameListResponse;
       totalPages = data.totalPages || 1;
       for (const game of data.items) {
         if (game.status === 'published') {
-          const gameUrl = `${siteUrl}/games/${encodeURIComponent(game.slug)}`;
+          const gamePath = `/games/${encodeURIComponent(game.slug)}`;
           entries.push(
             buildEntry(
-              gameUrl,
-              `${gameUrl}?lang=zh`,
+              `${siteUrl}${gamePath}`,
+              `${siteUrl}${localizeHref(gamePath, 'zh')}`,
               new Date(game.updatedAt || game.createdAt || now),
               'weekly',
               game.featured ? 0.9 : 0.8,

@@ -12,6 +12,54 @@ export function normalizeLocale(raw: string | null | undefined): Locale | null {
   return null;
 }
 
+/** Resolve a dynamic `[locale]` route segment to `'zh'` or `'en'`. */
+export function resolveRouteLocale(raw: string | null | undefined): Locale {
+  return raw?.trim().toLowerCase() === 'zh' ? 'zh' : 'en';
+}
+
+/** Strip an internal `/intl/(en|zh)` or leading `/zh` prefix from a portal pathname (`'/zh'` -> `'/'`). */
+export function stripLocalePrefix(pathname: string): string {
+  if (!pathname || pathname === '/') return '/';
+  let normalized = pathname.startsWith('/') ? pathname : `/${pathname}`;
+  const internalMatch = /^\/intl\/(?:en|zh)(\/.*)?$/i.exec(normalized);
+  if (internalMatch) {
+    normalized = internalMatch[1] || '/';
+  }
+  if (normalized === '/zh' || normalized === '/zh/') return '/';
+  if (normalized.startsWith('/zh/')) return normalized.slice(3) || '/';
+  return normalized;
+}
+
+/**
+ * Prefix or un-prefix an internal portal href according to the active locale.
+ * English uses clean root paths (`/games/foo`), Simplified Chinese uses `/zh` (`/zh/games/foo`).
+ */
+export function localizeHref(href: string, locale: Locale): string {
+  if (!href) return locale === 'zh' ? '/zh' : '/';
+  if (
+    href.startsWith('http://') ||
+    href.startsWith('https://') ||
+    href.startsWith('mailto:') ||
+    href.startsWith('#')
+  ) {
+    return href;
+  }
+
+  const hashIdx = href.indexOf('#');
+  const beforeHash = hashIdx >= 0 ? href.slice(0, hashIdx) : href;
+  const hashPart = hashIdx >= 0 ? href.slice(hashIdx) : '';
+
+  const qIdx = beforeHash.indexOf('?');
+  const rawPath = qIdx >= 0 ? beforeHash.slice(0, qIdx) : beforeHash;
+  const queryPart = qIdx >= 0 ? beforeHash.slice(qIdx) : '';
+
+  const basePath = stripLocalePrefix(rawPath || '/');
+  const targetPath =
+    locale === 'zh' ? (basePath === '/' ? '/zh' : `/zh${basePath}`) : basePath;
+
+  return `${targetPath}${queryPart}${hashPart}`;
+}
+
 /**
  * Parses an HTTP Accept-Language header (populated from the user's OS/browser settings)
  * respecting q-weights. Defaults to 'zh' if Chinese ranks highest, otherwise 'en'.

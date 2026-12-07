@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import type { Category, Game, GameListResponse } from '@/lib/types';
 import { getApiInternalUrl, getSiteUrl } from '@/lib/i18n/server';
+import { PORTAL_REVALIDATE_SECONDS } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 
 async function fetchJsonSafe<T>(url: string, fallback: T): Promise<T> {
   try {
-    const res = await fetch(url, { cache: 'no-store' });
+    const res = await fetch(url, { next: { revalidate: PORTAL_REVALIDATE_SECONDS } });
     if (!res.ok) return fallback;
     return (await res.json()) as T;
   } catch {
@@ -49,7 +50,7 @@ export async function GET() {
     '- Zero-install instant play directly in modern desktop & mobile browsers (Chrome, Safari, Edge, Firefox)',
     '- Cross-origin sandbox origin isolation for PlayDock Originals and verified HTML5 embeds',
     '- Native support for keyboard, mouse, touchscreen, and gamepad input modes',
-    '- Bilingual English (default) and Simplified Chinese (`?lang=zh`) catalog with structured specs and control guides',
+    '- Bilingual English (default) and Simplified Chinese (`/zh`) catalog with structured specs and control guides',
     `- Total live published games: ${gamesData.total || showcaseGames.length}`,
     '',
     '## Official Documentation & Policies',
@@ -95,7 +96,7 @@ export async function GET() {
     status: 200,
     headers: {
       'Content-Type': 'text/markdown; charset=utf-8',
-      'Cache-Control': 'public, max-age=300',
+      'Cache-Control': 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400',
     },
   });
 }

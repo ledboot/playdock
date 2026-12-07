@@ -139,7 +139,8 @@ for svc in playdock-postgres playdock-backend playdock-frontend; do
 done
 
 if docker ps --format '{{.Names}}' | grep -qx '1Panel-openresty-Ha5B'; then
-  log "Validating and reloading 1Panel OpenResty..."
+  log "Purging OpenResty ISR proxy cache and reloading 1Panel OpenResty..."
+  rm -rf /opt/1panel/www/cache/playdock_isr/* 2>/dev/null || true
   docker exec 1Panel-openresty-Ha5B openresty -t
   docker exec 1Panel-openresty-Ha5B openresty -s reload
 fi

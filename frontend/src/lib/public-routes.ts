@@ -1,6 +1,8 @@
+import { stripLocalePrefix } from '@/lib/i18n/config';
+
 const EXACT_PUBLIC_PATHS = new Set([
   '/',
-  '/zh',
+  '/christmas-games',
   '/about',
   '/privacy',
   '/terms',
@@ -18,8 +20,13 @@ export function normalizeGtmContainerId(raw: string | null | undefined): string 
 
 export function isPublicPortalPathname(pathname: string | null | undefined): boolean {
   if (!pathname) return false;
+  const cleanPath = stripLocalePrefix(pathname);
   const normalized =
-    pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+    cleanPath.length > 1 && cleanPath.endsWith('/') ? cleanPath.slice(0, -1) : cleanPath;
   if (EXACT_PUBLIC_PATHS.has(normalized)) return true;
-  return normalized.startsWith('/category/') || normalized.startsWith('/games/');
+  return (
+    normalized.startsWith('/category/') ||
+    normalized.startsWith('/games/') ||
+    normalized.startsWith('/collections/')
+  );
 }

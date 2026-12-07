@@ -46,7 +46,7 @@ export function CategoryHubClient({
   siteSettings,
   faqs,
 }: CategoryHubClientProps) {
-  const { locale, dict } = useI18n();
+  const { locale, dict, localizePath } = useI18n();
   const isZh = locale === 'zh';
   const { hydrated, favorites, isFavorite, toggleFavorite } = usePlayerStore();
 
@@ -57,6 +57,12 @@ export function CategoryHubClient({
   const iconName = pickCategoryDockIcon(category.slug);
   const hwColor = pickCategoryHardwareColor(category.slug);
   const peerCategories = categories.filter((c) => c.slug !== category.slug && c.publishedCount > 0);
+  const pageHref = (targetPage: number) =>
+    localizePath(
+      targetPage <= 1
+        ? `/category/${encodeURIComponent(category.slug)}`
+        : `/category/${encodeURIComponent(category.slug)}/page/${targetPage}`,
+    );
 
   function handleToggleSidebar() {
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
@@ -92,7 +98,7 @@ export function CategoryHubClient({
               aria-label="Breadcrumb"
               className="mb-3 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
             >
-              <Link href="/" className="font-semibold text-foreground hover:text-primary">
+              <Link href={localizePath('/')} className="font-semibold text-foreground hover:text-primary">
                 {dict.nav.home}
               </Link>
               <DockIcon name="chevron-right" className="h-3 w-3 opacity-60" />
@@ -159,7 +165,7 @@ export function CategoryHubClient({
                   {dict.home.emptyTitle}
                 </p>
                 <Link
-                  href="/"
+                  href={localizePath('/')}
                   className="mt-4 inline-flex h-10 items-center rounded-xl bg-primary px-5 text-xs font-extrabold text-white"
                 >
                   {dict.home.viewAllGames}
@@ -184,7 +190,7 @@ export function CategoryHubClient({
                   <nav aria-label="Pagination" className="mt-8 flex items-center justify-center gap-2">
                     {page > 1 ? (
                       <Link
-                        href={`/category/${encodeURIComponent(category.slug)}${page - 1 > 1 ? `?page=${page - 1}` : ''}`}
+                        href={pageHref(page - 1)}
                         className="inline-flex h-11 items-center gap-1 rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:border-primary"
                       >
                         <DockIcon name="chevron-left" className="h-4 w-4" />
@@ -203,7 +209,7 @@ export function CategoryHubClient({
 
                     {page < totalPages ? (
                       <Link
-                        href={`/category/${encodeURIComponent(category.slug)}?page=${page + 1}`}
+                        href={pageHref(page + 1)}
                         className="inline-flex h-11 items-center gap-1 rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:border-primary"
                       >
                         <span>{dict.home.nextPage}</span>
@@ -237,7 +243,7 @@ export function CategoryHubClient({
                     return (
                       <Link
                         key={peer.id}
-                        href={`/category/${encodeURIComponent(peer.slug)}`}
+                        href={localizePath(`/category/${encodeURIComponent(peer.slug)}`)}
                         className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
                       >
                         <span>{pLoc.name}</span>

@@ -1,30 +1,27 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import type { Category, GameListResponse } from '@/lib/types';
-import { localizeCategory, localizeGame } from '@/lib/i18n/config';
+import { localizeCategory, localizeGame, localizeHref, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import { getApiInternalUrl, getRequestLocale, getSiteUrl } from '@/lib/i18n/server';
-import { absoluteMediaUrl, buildBilingualAlternates, fetchSiteSettingsServer } from '@/lib/seo';
+import { getApiInternalUrl, getSiteUrl } from '@/lib/i18n/server';
+import {
+  PORTAL_REVALIDATE_SECONDS,
+  absoluteMediaUrl,
+  buildBilingualAlternates,
+  fetchJsonISR,
+  fetchSiteSettingsServer,
+  slimCategoryForClient,
+  slimGameForCard,
+  slimSiteSettingsForClient,
+} from '@/lib/seo';
 import { CategoryHubClient, type CategoryFaqItem } from '@/components/portal/CategoryHubClient';
 
-export const dynamic = 'force-dynamic';
-
-interface CategorySearchParams {
-  page?: string;
-  lang?: string;
-}
-
-async function fetchJsonSafe<T>(url: string, fallback: T): Promise<T> {
-  try {
-    const res = await fetch(url, { cache: 'no-store' });
-    if (!res.ok) return fallback;
-    return (await res.json()) as T;
-  } catch {
-    return fallback;
-  }
-}
-
-function buildCategoryFaqs(catName: string, total: number, touchCount: number, isZh: boolean): CategoryFaqItem[] {
+function buildCategoryFaqs(
+  catName: string,
+  total: number,
+  touchCount: number,
+  isZh: boolean,
+): CategoryFaqItem[] {
   if (isZh) {
     return [
       {
@@ -58,21 +55,23 @@ function buildCategoryFaqs(catName: string, total: number, touchCount: number, i
   ];
 }
 
-export async function generateMetadata({
-  params,
-  searchParams,
+export async function generateCategoryMetadata({
+  locale,
+  slug,
+  page,
 }: {
-  params: Promise<{ slug: string }>;
-  searchParams: Promise<CategorySearchParams>;
+  locale: Locale;
+  slug: string;
+  page: number;
 }): Promise<Metadata> {
-  const { slug } = await params;
-  const sp = await searchParams;
-  const locale = await getRequestLocale(sp.lang);
   const dict = getDictionary(locale);
   const siteUrl = getSiteUrl();
   const apiUrl = getApiInternalUrl();
 
-  const catRes = await fetchJsonSafe<{ items: Category[] }>(`${apiUrl}/api/categories`, { items: [] });
+  const catRes = await fetchJsonISR<{ items: Category[] }>(
+    `${apiUrl}/api/categories`,
+    PORTAL_REVALIDATE_SECONDS,
+  );
   const match = catRes.items.find((c) => c.slug === slug);
   if (!match) {
     return {
@@ -82,19 +81,20 @@ export async function generateMetadata({
   }
 
   const loc = localizeCategory(match, locale);
+  const pageSuffix =
+    page > 1 ? (locale === 'zh' ? ` - 第 ${page} 页` : ` - Page ${page}`) : '';
   const title =
     locale === 'zh'
-      ? `${loc.name}在线小游戏大全 — 免下载即点即玩`
-      : `${loc.name} Games — Play Free HTML5 Online`;
+      ? `${loc.name}在线小游戏大全${pageSuffix} — 免下载即点即玩`
+      : `${loc.name} Games${pageSuffix} — Play Free HTML5 Online`;
   const description =
     loc.description ||
     (locale === 'zh'
       ? `在游舱 PlayDock 免费游玩精选 ${loc.name} HTML5 网页小游戏，免安装、安全沙箱运行、支持键鼠与触屏。`
       : `Play free instant ${loc.name} HTML5 and WebGL browser games on PlayDock with zero downloads.`);
 
-  const pageNum = Math.max(1, Number.parseInt(sp.page || '1', 10) || 1);
-  const basePath = `/category/${encodeURIComponent(match.slug)}${pageNum > 1 ? `?page=${pageNum}` : ''}`;
-  const alternates = buildBilingualAlternates(basePath, sp.lang);
+  const basePath = `/category/${encodeURIComponent(match.slug)}${page > 1 ? `/page/${page}` : ''}`;
+  const alternates = buildBilingualAlternates(basePath, locale);
 
   return {
     title,
@@ -120,27 +120,25 @@ export async function generateMetadata({
   };
 }
 
-export default async function CategoryPage({
-  params,
-  searchParams,
+export async function renderCategoryPage({
+  locale,
+  slug,
+  page,
 }: {
-  params: Promise<{ slug: string }>;
-  searchParams: Promise<CategorySearchParams>;
+  locale: Locale;
+  slug: string;
+  page: number;
 }) {
-  const { slug } = await params;
-  const sp = await searchParams;
-  const locale = await getRequestLocale(sp.lang);
   const dict = getDictionary(locale);
   const apiUrl = getApiInternalUrl();
   const siteUrl = getSiteUrl();
   const isZh = locale === 'zh';
-  const page = Math.max(1, Number.parseInt(sp.page || '1', 10) || 1);
 
   const [catRes, gamesRes, siteSettings] = await Promise.all([
-    fetchJsonSafe<{ items: Category[] }>(`${apiUrl}/api/categories`, { items: [] }),
-    fetchJsonSafe<GameListResponse>(
+    fetchJsonISR<{ items: Category[] }>(`${apiUrl}/api/categories`, PORTAL_REVALIDATE_SECONDS),
+    fetchJsonISR<GameListResponse>(
       `${apiUrl}/api/games?category=${encodeURIComponent(slug)}&sort=popular&page=${page}&pageSize=36`,
-      { items: [], total: 0, page: 1, pageSize: 36, totalPages: 1 },
+      PORTAL_REVALIDATE_SECONDS,
     ),
     fetchSiteSettingsServer(),
   ]);
@@ -149,17 +147,30 @@ export default async function CategoryPage({
   if (!category) {
     notFound();
   }
+  if (page > 1 && page > (gamesRes.totalPages || 1)) {
+    notFound();
+  }
 
   const catLoc = localizeCategory(category, locale);
   const touchReadyCount = gamesRes.items.filter((g) => g.mobileFriendly).length;
-  const faqs = buildCategoryFaqs(catLoc.name, gamesRes.total || category.publishedCount, touchReadyCount, isZh);
+  const faqs = buildCategoryFaqs(
+    catLoc.name,
+    gamesRes.total || category.publishedCount,
+    touchReadyCount,
+    isZh,
+  );
+
+  const pagePath = `/category/${encodeURIComponent(category.slug)}${page > 1 ? `/page/${page}` : ''}`;
+  const pageUrl = `${siteUrl}${localizeHref(pagePath, locale)}`;
+  const homeUrl =
+    localizeHref('/', locale) === '/' ? siteUrl : `${siteUrl}${localizeHref('/', locale)}`;
 
   const collectionJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
     name: isZh ? `${catLoc.name}在线游戏` : `${catLoc.name} Browser Games`,
     description: catLoc.description,
-    url: `${siteUrl}/category/${encodeURIComponent(category.slug)}`,
+    url: pageUrl,
     inLanguage: isZh ? 'zh-CN' : 'en',
   };
 
@@ -173,7 +184,7 @@ export default async function CategoryPage({
       return {
         '@type': 'ListItem',
         position: idx + 1,
-        url: `${siteUrl}/games/${encodeURIComponent(game.slug)}`,
+        url: `${siteUrl}${localizeHref(`/games/${encodeURIComponent(game.slug)}`, locale)}`,
         name: gLoc.title,
         image: absoluteMediaUrl(game.coverUrl, siteUrl),
       };
@@ -188,13 +199,13 @@ export default async function CategoryPage({
         '@type': 'ListItem',
         position: 1,
         name: dict.nav.home,
-        item: siteUrl,
+        item: homeUrl,
       },
       {
         '@type': 'ListItem',
         position: 2,
         name: catLoc.name,
-        item: `${siteUrl}/category/${encodeURIComponent(category.slug)}`,
+        item: `${siteUrl}${localizeHref(`/category/${encodeURIComponent(category.slug)}`, locale)}`,
       },
     ],
   };
@@ -232,13 +243,13 @@ export default async function CategoryPage({
       />
       <CategoryHubClient
         category={category}
-        categories={catRes.items}
-        games={gamesRes.items}
+        categories={catRes.items.map(slimCategoryForClient)}
+        games={gamesRes.items.map((g) => slimGameForCard(g))}
         total={gamesRes.total}
         page={gamesRes.page || page}
         totalPages={gamesRes.totalPages || 1}
         touchReadyCount={touchReadyCount}
-        siteSettings={siteSettings}
+        siteSettings={slimSiteSettingsForClient(siteSettings)}
         faqs={faqs}
       />
     </>

@@ -27,7 +27,7 @@ export function RecentFavoritesShelf({
   onClearRecent,
   onToggleFavorite,
 }: RecentFavoritesShelfProps) {
-  const { locale, dict } = useI18n();
+  const { locale, dict, localizePath } = useI18n();
   const [recentGames, setRecentGames] = useState<Game[]>([]);
   const [favoriteGames, setFavoriteGames] = useState<Game[]>([]);
 
@@ -113,7 +113,7 @@ export function RecentFavoritesShelf({
             return (
               <Link
                 key={game.id}
-                href={`/games/${game.slug}`}
+                href={localizePath(`/games/${game.slug}`)}
                 className="group relative flex w-56 shrink-0 snap-start items-center gap-3 rounded-xl border border-border bg-background p-2.5 transition-colors hover:border-primary active:scale-[0.98] sm:w-64"
               >
                 <img

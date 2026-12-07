@@ -100,6 +100,9 @@ func TestExtractBundleAndSandboxIsolation(t *testing.T) {
 	if rec.Header().Get("X-Content-Type-Options") != "nosniff" {
 		t.Fatal("missing nosniff header on sandbox response")
 	}
+	if !strings.Contains(rec.Header().Get("Cache-Control"), "max-age=3600") {
+		t.Fatalf("unexpected Cache-Control header on sandbox response: %q", rec.Header().Get("Cache-Control"))
+	}
 
 	// Verify Unity .wasm.br headers
 	brURL := strings.Replace(res.PlayURL, "index.html", "build.wasm.br", 1)

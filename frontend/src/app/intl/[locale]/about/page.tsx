@@ -1,36 +1,45 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import type { Category } from '@/lib/types';
+import { localizeHref, resolveRouteLocale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import { getApiInternalUrl, getRequestLocale, getSiteUrl } from '@/lib/i18n/server';
-import { buildBilingualAlternates, fetchSiteSettingsServer } from '@/lib/seo';
+import { getApiInternalUrl, getSiteUrl } from '@/lib/i18n/server';
+import {
+  PORTAL_REVALIDATE_SECONDS,
+  buildBilingualAlternates,
+  fetchJsonISR,
+  fetchSiteSettingsServer,
+  slimCategoryForClient,
+} from '@/lib/seo';
 import { LegalPageShell } from '@/components/portal/LegalPageShell';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
+export const dynamicParams = true;
 
-async function fetchCategoriesSafe(): Promise<Category[]> {
-  try {
-    const res = await fetch(`${getApiInternalUrl()}/api/categories`, { cache: 'no-store' });
-    if (!res.ok) return [];
-    const data = (await res.json()) as { items: Category[] };
-    return data.items || [];
-  } catch {
-    return [];
-  }
+export function generateStaticParams() {
+  return [];
+}
+
+function assertValidLocale(raw: string): 'en' | 'zh' {
+  if (raw !== 'en' && raw !== 'zh') notFound();
+  return resolveRouteLocale(raw);
 }
 
 export async function generateMetadata({
-  searchParams,
+  params,
 }: {
-  searchParams: Promise<{ lang?: string }>;
+  params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
-  const sp = await searchParams;
-  const locale = await getRequestLocale(sp.lang);
+  const { locale: rawLocale } = await params;
+  const locale = assertValidLocale(rawLocale);
   const dict = getDictionary(locale);
-  const alternates = buildBilingualAlternates('/about', sp.lang);
+  const alternates = buildBilingualAlternates('/about', locale);
   const isZh = locale === 'zh';
 
-  const title = isZh ? '关于游舱 PlayDock — 跨源沙箱 HTML5 游戏平台' : 'About PlayDock — Instant Browser Arcade';
+  const title = isZh
+    ? '关于游舱 PlayDock — 跨源沙箱 HTML5 游戏平台'
+    : 'About PlayDock — Instant Browser Arcade';
   const description = isZh
     ? '了解游舱 PlayDock（playdock.top）的架构设计、跨源安全沙箱机制、正版合作游戏源与质量巡检流程。'
     : 'Learn about PlayDock (playdock.top): cross-origin HTML5 game sandboxing, GameDistribution licensing, and automated quality checks.';
@@ -50,16 +59,20 @@ export async function generateMetadata({
 }
 
 export default async function AboutPage({
-  searchParams,
+  params,
 }: {
-  searchParams: Promise<{ lang?: string }>;
+  params: Promise<{ locale: string }>;
 }) {
-  const sp = await searchParams;
-  const [locale, categories, siteSettings] = await Promise.all([
-    getRequestLocale(sp.lang),
-    fetchCategoriesSafe(),
+  const { locale: rawLocale } = await params;
+  const locale = assertValidLocale(rawLocale);
+  const [catRes, siteSettings] = await Promise.all([
+    fetchJsonISR<{ items: Category[] }>(
+      `${getApiInternalUrl()}/api/categories`,
+      PORTAL_REVALIDATE_SECONDS,
+    ),
     fetchSiteSettingsServer(),
   ]);
+  const categories = catRes.items.map(slimCategoryForClient);
   const siteUrl = getSiteUrl();
   const isZh = locale === 'zh';
 
@@ -67,7 +80,7 @@ export default async function AboutPage({
     '@context': 'https://schema.org',
     '@type': 'AboutPage',
     name: isZh ? '关于游舱 PlayDock' : 'About PlayDock',
-    url: `${siteUrl}/about`,
+    url: `${siteUrl}${localizeHref('/about', locale)}`,
     mainEntity: {
       '@type': 'Organization',
       name: 'PlayDock',
@@ -150,7 +163,10 @@ export default async function AboutPage({
               <h2 className="font-display text-lg font-bold text-foreground">4. 联系我们</h2>
               <p>
                 商务合作、开发者投稿或版权反馈，请访问{' '}
-                <Link href="/contact" className="font-semibold text-primary underline">
+                <Link
+                  href={localizeHref('/contact', locale)}
+                  className="font-semibold text-primary underline"
+                >
                   联系与 DMCA 页面
                 </Link>{' '}
                 或发送邮件至{' '}
@@ -218,7 +234,10 @@ export default async function AboutPage({
               <h2 className="font-display text-lg font-bold text-foreground">4. Get in Touch</h2>
               <p>
                 For developer submissions, partnerships, or copyright inquiries, visit our{' '}
-                <Link href="/contact" className="font-semibold text-primary underline">
+                <Link
+                  href={localizeHref('/contact', locale)}
+                  className="font-semibold text-primary underline"
+                >
                   Contact &amp; DMCA page
                 </Link>{' '}
                 or email{' '}

@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import type { Category } from '@/lib/types';
-import { localizeCategory } from '@/lib/i18n/config';
+import { localizeCategory, localizeHref, stripLocalePrefix } from '@/lib/i18n/config';
 import { COLLECTIONS } from '@/lib/collections';
 import { useI18n } from '@/components/i18n/LanguageProvider';
 import { PlayDockLogoMark } from '@/components/icons/PlayDockIcons';
@@ -12,8 +13,10 @@ interface PortalFooterProps {
 }
 
 export function PortalFooter({ categories = [] }: PortalFooterProps) {
-  const { locale, dict } = useI18n();
+  const { locale, dict, localizePath } = useI18n();
+  const pathname = usePathname();
   const isZh = locale === 'zh';
+  const cleanCurrentPath = stripLocalePrefix(pathname || '/');
 
   const topCategories = categories.filter((c) => c.publishedCount > 0).slice(0, 8);
 
@@ -22,7 +25,7 @@ export function PortalFooter({ categories = [] }: PortalFooterProps) {
       <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-5">
         {/* Column 1: Brand & Mission */}
         <div className="space-y-3">
-          <Link href="/" className="inline-flex items-center gap-2.5 text-foreground">
+          <Link href={localizePath('/')} className="inline-flex items-center gap-2.5 text-foreground">
             <PlayDockLogoMark className="h-8 w-8" />
             <div>
               <div className="font-display text-sm font-extrabold tracking-tight">
@@ -51,7 +54,7 @@ export function PortalFooter({ categories = [] }: PortalFooterProps) {
           </h2>
           <ul className="space-y-2">
             <li>
-              <Link href="/" className="transition-colors hover:text-primary">
+              <Link href={localizePath('/')} className="transition-colors hover:text-primary">
                 {isZh ? '全部可玩游戏' : 'All Instant Games'}
               </Link>
             </li>
@@ -60,7 +63,7 @@ export function PortalFooter({ categories = [] }: PortalFooterProps) {
               return (
                 <li key={cat.id}>
                   <Link
-                    href={`/category/${encodeURIComponent(cat.slug)}`}
+                    href={localizePath(`/category/${encodeURIComponent(cat.slug)}`)}
                     className="inline-flex items-center gap-1.5 transition-colors hover:text-primary"
                   >
                     <span>{loc.name}</span>
@@ -85,7 +88,7 @@ export function PortalFooter({ categories = [] }: PortalFooterProps) {
                   : `/collections/${encodeURIComponent(collection.slug)}`;
               return (
                 <li key={collection.slug}>
-                  <Link href={href} className="transition-colors hover:text-primary">
+                  <Link href={localizePath(href)} className="transition-colors hover:text-primary">
                     {isZh ? collection.h1Zh : collection.h1En}
                   </Link>
                 </li>
@@ -130,22 +133,22 @@ export function PortalFooter({ categories = [] }: PortalFooterProps) {
           </h2>
           <ul className="space-y-2">
             <li>
-              <Link href="/about" className="transition-colors hover:text-primary">
+              <Link href={localizePath('/about')} className="transition-colors hover:text-primary">
                 {isZh ? '关于游舱 PlayDock' : 'About PlayDock'}
               </Link>
             </li>
             <li>
-              <Link href="/privacy" className="transition-colors hover:text-primary">
+              <Link href={localizePath('/privacy')} className="transition-colors hover:text-primary">
                 {isZh ? '隐私政策与 Cookie 说明' : 'Privacy Policy'}
               </Link>
             </li>
             <li>
-              <Link href="/terms" className="transition-colors hover:text-primary">
+              <Link href={localizePath('/terms')} className="transition-colors hover:text-primary">
                 {isZh ? '服务条款' : 'Terms of Service'}
               </Link>
             </li>
             <li>
-              <Link href="/contact" className="transition-colors hover:text-primary">
+              <Link href={localizePath('/contact')} className="transition-colors hover:text-primary">
                 {isZh ? '联系我们与版权 (DMCA)' : 'Contact & DMCA'}
               </Link>
             </li>
@@ -159,11 +162,11 @@ export function PortalFooter({ categories = [] }: PortalFooterProps) {
           {isZh ? 'PlayDock 原创实验室 & GameDistribution 正版聚合' : 'PlayDock Originals & Official GameDistribution Catalog.'}
         </p>
         <div className="flex items-center gap-3">
-          <Link href="/?lang=en" className="hover:text-foreground">
+          <Link href={localizeHref(cleanCurrentPath, 'en')} className="hover:text-foreground">
             English
           </Link>
           <span>·</span>
-          <Link href="/zh" className="hover:text-foreground">
+          <Link href={localizeHref(cleanCurrentPath, 'zh')} className="hover:text-foreground">
             简体中文
           </Link>
         </div>

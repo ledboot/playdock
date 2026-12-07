@@ -48,11 +48,19 @@ func (a *API) Handler() http.Handler {
 	return a.corsMiddleware(a.mux)
 }
 
+func withCacheControl(next http.Handler, cacheControl string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", cacheControl)
+		next.ServeHTTP(w, r)
+	})
+}
+
 func (a *API) registerRoutes() {
 	// Static covers only (HTML5 games are intentionally served ONLY on the isolated Sandbox port :8091)
+	const coverCacheHeader = "public, max-age=604800, stale-while-revalidate=86400"
 	builtinCovers := filepath.Join(a.cfg.BuiltinAssetsDir, "covers")
-	a.mux.Handle("GET /uploads/covers/", http.StripPrefix("/uploads/covers/", http.FileServer(http.Dir(a.cfg.UploadedCoversDir))))
-	a.mux.Handle("GET /covers/", http.StripPrefix("/covers/", http.FileServer(http.Dir(builtinCovers))))
+	a.mux.Handle("GET /uploads/covers/", withCacheControl(http.StripPrefix("/uploads/covers/", http.FileServer(http.Dir(a.cfg.UploadedCoversDir))), coverCacheHeader))
+	a.mux.Handle("GET /covers/", withCacheControl(http.StripPrefix("/covers/", http.FileServer(http.Dir(builtinCovers))), coverCacheHeader))
 
 	// Public API
 	a.mux.HandleFunc("GET /api/health", a.handleHealth)

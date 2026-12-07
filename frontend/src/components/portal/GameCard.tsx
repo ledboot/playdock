@@ -28,7 +28,7 @@ interface GameCardProps {
  * elastic favorite pop, custom chamfered DockIcons, and zero-CLS dimensions.
  */
 export function GameCard({ game, favorited = false, rank, onToggleFavorite }: GameCardProps) {
-  const { locale, dict } = useI18n();
+  const { locale, dict, localizePath } = useI18n();
   const loc = localizeGame(game, locale);
 
   const cardRef = useRef<HTMLAnchorElement>(null);
@@ -104,7 +104,7 @@ export function GameCard({ game, favorited = false, rank, onToggleFavorite }: Ga
   return (
     <Link
       ref={cardRef}
-      href={`/games/${game.slug}`}
+      href={localizePath(`/games/${game.slug}`)}
       data-game-tile="true"
       onPointerEnter={handlePointerEnter}
       onPointerLeave={handlePointerLeave}

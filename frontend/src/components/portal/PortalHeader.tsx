@@ -36,7 +36,7 @@ export function PortalHeader({
   const randomBtnRef = useRef<HTMLButtonElement>(null);
 
   const { favorites, hydrated } = usePlayerStore();
-  const { locale, dict } = useI18n();
+  const { locale, dict, localizePath } = useI18n();
   const isZh = locale === 'zh';
 
   const [mobileSearchOpen, setMobileSearchOpen] = useState(Boolean(searchQuery));
@@ -171,7 +171,7 @@ export function PortalHeader({
     if (controlled) {
       onSearchChange(next);
     } else {
-      router.push(next.trim() ? `/?q=${encodeURIComponent(next.trim())}` : '/');
+      router.push(localizePath(next.trim() ? `/?q=${encodeURIComponent(next.trim())}` : '/'));
     }
   }
 
@@ -192,7 +192,7 @@ export function PortalHeader({
       const res = await api.listPublicGames({ page: 1, pageSize: 36, sort: 'popular' });
       if (res.items.length > 0) {
         const pick = res.items[Math.floor(Math.random() * res.items.length)];
-        router.push(`/games/${pick.slug}`);
+        router.push(localizePath(`/games/${pick.slug}`));
       }
     } catch {
       // ignore
@@ -241,7 +241,7 @@ export function PortalHeader({
 
             <Link
               ref={logoWrapRef}
-              href="/"
+              href={localizePath('/')}
               onMouseEnter={() => handleLogoHover(true)}
               onMouseLeave={() => handleLogoHover(false)}
               className="group flex items-center gap-2.5 rounded-xl py-1 pr-2 text-foreground"
@@ -499,7 +499,7 @@ export function PortalHeader({
                         value={game.slug}
                         onSelect={() => {
                           setCmdOpen(false);
-                          router.push(`/games/${game.slug}`);
+                          router.push(localizePath(`/games/${game.slug}`));
                         }}
                         className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm aria-selected:bg-secondary"
                       >

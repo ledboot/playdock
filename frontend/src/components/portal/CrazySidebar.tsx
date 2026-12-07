@@ -39,7 +39,7 @@ export function CrazySidebar({
   onSelectFeed,
   onSelectCategory,
 }: CrazySidebarProps) {
-  const { locale, dict } = useI18n();
+  const { locale, localizePath } = useI18n();
   const isZh = locale === 'zh';
   const desktopListRef = useRef<HTMLDivElement>(null);
   const laserRef = useRef<HTMLSpanElement>(null);
@@ -166,7 +166,7 @@ export function CrazySidebar({
               return (
                 <Link
                   key={item.id}
-                  href={item.href}
+                  href={localizePath(item.href)}
                   data-dock-active={isActive ? 'true' : undefined}
                   aria-label={isSlim ? item.label : undefined}
                   aria-current={isActive ? 'page' : undefined}
@@ -256,7 +256,7 @@ export function CrazySidebar({
                 return (
                   <Link
                     key={cat.id}
-                    href={`/category/${encodeURIComponent(cat.slug)}`}
+                    href={localizePath(`/category/${encodeURIComponent(cat.slug)}`)}
                     data-dock-active={isActive ? 'true' : undefined}
                     aria-label={isSlim ? loc.name : undefined}
                     aria-current={isActive ? 'page' : undefined}

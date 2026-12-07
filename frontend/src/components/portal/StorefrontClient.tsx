@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import gsap from 'gsap';
@@ -123,6 +123,44 @@ function SwimlaneSection({
   );
 }
 
+interface StorefrontQueryParams {
+  q: string;
+  cat: string;
+  tag: string;
+  feed: QuickFeedMode;
+}
+
+/**
+ * Isolated query watcher so `useSearchParams()` bails out only this empty `<Suspense>` boundary
+ * while keeping the entire `StorefrontClient` HTML tree statically cached by Next.js ISR.
+ */
+function StorefrontQueryWatcher({
+  onSync,
+}: {
+  onSync: (params: StorefrontQueryParams) => void;
+}) {
+  const searchParams = useSearchParams();
+  const onSyncRef = useRef(onSync);
+  onSyncRef.current = onSync;
+  const initializedRef = useRef(false);
+
+  useEffect(() => {
+    const q = searchParams.get('q') ?? '';
+    const cat = searchParams.get('category') ?? 'all';
+    const tag = searchParams.get('tag') ?? '';
+    const feed = (searchParams.get('feed') as QuickFeedMode | null) ?? 'home';
+    if (!initializedRef.current) {
+      initializedRef.current = true;
+      if (q === '' && cat === 'all' && tag === '' && feed === 'home') {
+        return;
+      }
+    }
+    onSyncRef.current({ q, cat, tag, feed });
+  }, [searchParams]);
+
+  return null;
+}
+
 interface StorefrontClientProps {
   initialCategories: Category[];
   initialFeatured: Game[];
@@ -147,8 +185,7 @@ export function StorefrontClient({
   siteSettings,
 }: StorefrontClientProps) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const { locale, dict } = useI18n();
+  const { locale, dict, localizePath } = useI18n();
   const isZh = locale === 'zh';
   const { hydrated, recent, favorites, isFavorite, toggleFavorite, clearRecent } = usePlayerStore();
 
@@ -196,18 +233,6 @@ export function StorefrontClient({
       })
       .catch(() => {});
   }, [initialCategories.length, initialFeatured.length]);
-
-  useEffect(() => {
-    const q = searchParams.get('q') ?? '';
-    const cat = searchParams.get('category') ?? 'all';
-    const tag = searchParams.get('tag') ?? '';
-    const feed = (searchParams.get('feed') as QuickFeedMode | null) ?? 'home';
-    setSearchQuery(q);
-    setSelectedCategory(cat);
-    setSelectedTag(tag);
-    applyFeedPreset(feed, false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
 
   function applyFeedPreset(mode: QuickFeedMode, resetCat = true) {
     setActiveFeed(mode);
@@ -483,7 +508,7 @@ export function StorefrontClient({
     setSelectedTag('');
     setInputMode('');
     applyFeedPreset('home');
-    router.replace('/');
+    router.replace(localizePath('/'));
   }
 
   function jumpToFavorites() {
@@ -542,6 +567,16 @@ export function StorefrontClient({
 
   return (
     <div className="deck-grid-bg min-h-[100dvh] bg-background text-foreground">
+      <Suspense fallback={null}>
+        <StorefrontQueryWatcher
+          onSync={({ q, cat, tag, feed }) => {
+            setSearchQuery(q);
+            setSelectedCategory(cat);
+            setSelectedTag(tag);
+            applyFeedPreset(feed, false);
+          }}
+        />
+      </Suspense>
       <PortalHeader
         searchQuery={searchQuery}
         sidebarCollapsed={sidebarCollapsed}
@@ -707,7 +742,7 @@ export function StorefrontClient({
                   />
 
                   <Link
-                    href={`/games/${primaryHero.slug}`}
+                    href={localizePath(`/games/${primaryHero.slug}`)}
                     tabIndex={-1}
                     aria-label={primaryHeroLoc.title}
                     className="absolute inset-0 z-[1]"
@@ -812,7 +847,7 @@ export function StorefrontClient({
 
                       <div className="pointer-events-auto mt-4 flex flex-wrap items-center gap-2.5 sm:mt-5">
                         <Link
-                          href={`/games/${primaryHero.slug}`}
+                          href={localizePath(`/games/${primaryHero.slug}`)}
                           className="inline-flex h-11 items-center gap-2 rounded-xl border border-[#FF8A47]/60 border-b-2 border-b-[#B83E00] bg-primary px-5 text-[13px] font-extrabold text-white shadow-[0_6px_22px_rgba(255,107,26,0.42)] transition-all hover:scale-[1.02] hover:brightness-105 active:scale-[0.99] sm:h-12 sm:px-7 sm:text-sm"
                         >
                           <DockIcon name="play" filled className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -875,7 +910,7 @@ export function StorefrontClient({
                             aria-label={itemLoc.title}
                             onClick={() => {
                               if (isActive) {
-                                router.push(`/games/${item.slug}`);
+                                router.push(localizePath(`/games/${item.slug}`));
                               } else {
                                 setHeroIndex(idx);
                               }
@@ -1223,7 +1258,7 @@ export function StorefrontClient({
                             return (
                               <Link
                                 key={cat.id}
-                                href={`/category/${encodeURIComponent(cat.slug)}`}
+                                href={localizePath(`/category/${encodeURIComponent(cat.slug)}`)}
                                 className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
                               >
                                 <span>{cLoc.name}</span>

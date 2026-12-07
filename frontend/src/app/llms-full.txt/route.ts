@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import type { Category, Game, GameListResponse } from '@/lib/types';
 import { getApiInternalUrl, getSiteUrl } from '@/lib/i18n/server';
+import { PORTAL_REVALIDATE_SECONDS } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 
 async function fetchJsonSafe<T>(url: string, fallback: T): Promise<T> {
   try {
-    const res = await fetch(url, { cache: 'no-store' });
+    const res = await fetch(url, { next: { revalidate: PORTAL_REVALIDATE_SECONDS } });
     if (!res.ok) return fallback;
     return (await res.json()) as T;
   } catch {
@@ -40,7 +41,7 @@ export async function GET() {
     '# PlayDock (游舱) — Complete Published Catalog & Generative Engine Reference',
     '',
     `> Canonical Domain: ${siteUrl}`,
-    `> Bilingual Routes: English default (\`/\`, \`/games/{slug}\`, \`/category/{slug}\`) and Simplified Chinese (\`?lang=zh\`)`,
+    `> Bilingual Routes: English default (\`/\`, \`/games/{slug}\`, \`/category/{slug}\`) and Simplified Chinese (\`/zh\`, \`/zh/games/{slug}\`, \`/zh/category/{slug}\`)`,
     `> Total Published Games: ${allGames.length}`,
     '',
     '## Category Hubs',
@@ -50,10 +51,11 @@ export async function GET() {
     if (cat.publishedCount <= 0) continue;
     const nameEn = cat.nameEn?.trim() || cat.name;
     const descEn = cat.descriptionEn?.trim() || cat.description;
+    const slugEnc = encodeURIComponent(cat.slug);
     lines.push(
       `### ${nameEn} (${cat.name}) — ${cat.publishedCount} Games`,
-      `- URL (EN): ${siteUrl}/category/${encodeURIComponent(cat.slug)}`,
-      `- URL (ZH): ${siteUrl}/category/${encodeURIComponent(cat.slug)}?lang=zh`,
+      `- URL (EN): ${siteUrl}/category/${slugEnc}`,
+      `- URL (ZH): ${siteUrl}/zh/category/${slugEnc}`,
       `- Summary (EN): ${descEn}`,
       ...(cat.description && cat.description !== descEn ? [`- Summary (ZH): ${cat.description}`] : []),
       '',
@@ -67,11 +69,12 @@ export async function GET() {
     const descEn = g.descriptionEn?.trim() || g.description || g.taglineEn?.trim() || g.tagline;
     const controlsEn = g.controlsHintEn?.trim() || g.controlsHint;
     const catEn = g.categoryNameEn?.trim() || g.categoryName || 'General';
-    const gameUrl = `${siteUrl}/games/${encodeURIComponent(g.slug)}`;
+    const slugEnc = encodeURIComponent(g.slug);
+    const gameUrl = `${siteUrl}/games/${slugEnc}`;
 
     lines.push(`### ${titleEn}${g.title && g.title !== titleEn ? ` (${g.title})` : ''}`);
     lines.push(`- URL: ${gameUrl}`);
-    lines.push(`- URL (ZH): ${gameUrl}?lang=zh`);
+    lines.push(`- URL (ZH): ${siteUrl}/zh/games/${slugEnc}`);
     lines.push(`- Category: ${catEn}`);
     lines.push(`- Developer: ${g.developer}`);
     lines.push(`- Inputs: ${(g.inputModes || []).join(', ') || 'keyboard, mouse'}`);
@@ -99,7 +102,7 @@ export async function GET() {
     status: 200,
     headers: {
       'Content-Type': 'text/markdown; charset=utf-8',
-      'Cache-Control': 'public, max-age=300',
+      'Cache-Control': 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400',
     },
   });
 }

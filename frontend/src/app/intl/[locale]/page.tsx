@@ -1,78 +1,52 @@
-import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { headers } from 'next/headers';
+import { notFound } from 'next/navigation';
 import type { Category, Game, GameListResponse } from '@/lib/types';
-import { localizeCategory, localizeGame } from '@/lib/i18n/config';
+import { localizeGame, localizeHref, resolveRouteLocale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import { getApiInternalUrl, getRequestLocale, getSiteUrl } from '@/lib/i18n/server';
-import { absoluteMediaUrl, buildBilingualAlternates, fetchSiteSettingsServer } from '@/lib/seo';
+import { getApiInternalUrl, getSiteUrl } from '@/lib/i18n/server';
+import {
+  PORTAL_REVALIDATE_SECONDS,
+  absoluteMediaUrl,
+  buildBilingualAlternates,
+  fetchJsonISR,
+  fetchSiteSettingsServer,
+  slimCategoryForClient,
+  slimGameForCard,
+  slimSiteSettingsForClient,
+} from '@/lib/seo';
 import { StorefrontClient } from '@/components/portal/StorefrontClient';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
+export const dynamicParams = true;
 
-interface HomeSearchParams {
-  q?: string;
-  category?: string;
-  tag?: string;
-  lang?: string;
+export function generateStaticParams() {
+  return [];
 }
 
-async function fetchJsonSafe<T>(url: string, fallback: T): Promise<T> {
-  try {
-    const res = await fetch(url, { cache: 'no-store' });
-    if (!res.ok) return fallback;
-    return (await res.json()) as T;
-  } catch {
-    return fallback;
-  }
+function assertValidLocale(raw: string): 'en' | 'zh' {
+  if (raw !== 'en' && raw !== 'zh') notFound();
+  return resolveRouteLocale(raw);
 }
 
 export async function generateMetadata({
-  searchParams,
+  params,
 }: {
-  searchParams: Promise<HomeSearchParams>;
+  params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
-  const params = await searchParams;
-  const locale = await getRequestLocale(params.lang);
+  const { locale: rawLocale } = await params;
+  const locale = assertValidLocale(rawLocale);
   const dict = getDictionary(locale);
   const siteUrl = getSiteUrl();
-  const apiUrl = getApiInternalUrl();
 
-  let title = dict.seo.siteTitle;
-  let description = dict.seo.siteDescription;
-  let canonicalPath = '/';
-
-  if (params.category && params.category !== 'all') {
-    const cats = await fetchJsonSafe<{ items: Category[] }>(`${apiUrl}/api/categories`, { items: [] });
-    const match = cats.items.find((c) => c.slug === params.category);
-    if (match) {
-      const loc = localizeCategory(match, locale);
-      title =
-        locale === 'zh'
-          ? `${loc.name}在线小游戏合集`
-          : `${loc.name} Browser Games`;
-      description = loc.description || dict.seo.siteDescription;
-      canonicalPath = `/category/${encodeURIComponent(match.slug)}`;
-    }
-  } else if (params.tag) {
-    title =
-      locale === 'zh'
-        ? `#${params.tag} 标签游戏合集`
-        : `#${params.tag} Games`;
-  }
-
-  const headerStore = await headers();
-  const explicitLang = params.lang ?? headerStore.get('x-playdock-lang');
-  const alternates = buildBilingualAlternates(canonicalPath, explicitLang);
+  const title = dict.seo.siteTitle;
+  const description = dict.seo.siteDescription;
+  const alternates = buildBilingualAlternates('/', locale);
 
   return {
-    title: params.category || params.tag ? title : { absolute: title },
+    title: { absolute: title },
     description,
     alternates,
-    robots:
-      params.q || params.tag
-        ? { index: false, follow: true }
-        : { index: true, follow: true },
+    robots: { index: true, follow: true },
     openGraph: {
       title,
       description,
@@ -92,34 +66,28 @@ export async function generateMetadata({
 }
 
 export default async function HomePage({
-  searchParams,
+  params,
 }: {
-  searchParams: Promise<HomeSearchParams>;
+  params: Promise<{ locale: string }>;
 }) {
-  const params = await searchParams;
-  const locale = await getRequestLocale(params.lang);
+  const { locale: rawLocale } = await params;
+  const locale = assertValidLocale(rawLocale);
   const dict = getDictionary(locale);
   const apiUrl = getApiInternalUrl();
   const siteUrl = getSiteUrl();
   const isZh = locale === 'zh';
 
-  const qs = new URLSearchParams({ page: '1', pageSize: '28' });
-  if (params.q) qs.set('q', params.q);
-  if (params.category && params.category !== 'all') qs.set('category', params.category);
-  if (params.tag) qs.set('tag', params.tag);
-
   const [catRes, featRes, gamesRes, siteSettings] = await Promise.all([
-    fetchJsonSafe<{ items: Category[] }>(`${apiUrl}/api/categories`, { items: [] }),
-    fetchJsonSafe<{ items: Game[] }>(`${apiUrl}/api/games/featured`, { items: [] }),
-    fetchJsonSafe<GameListResponse>(`${apiUrl}/api/games?${qs.toString()}`, {
-      items: [],
-      total: 0,
-      page: 1,
-      pageSize: 28,
-      totalPages: 1,
-    }),
+    fetchJsonISR<{ items: Category[] }>(`${apiUrl}/api/categories`, PORTAL_REVALIDATE_SECONDS),
+    fetchJsonISR<{ items: Game[] }>(`${apiUrl}/api/games/featured`, PORTAL_REVALIDATE_SECONDS),
+    fetchJsonISR<GameListResponse>(
+      `${apiUrl}/api/games?page=1&pageSize=28`,
+      PORTAL_REVALIDATE_SECONDS,
+    ),
     fetchSiteSettingsServer(),
   ]);
+
+  const homeUrl = `${siteUrl}${localizeHref('/', locale) === '/' ? '' : localizeHref('/', locale)}`;
 
   const websiteJsonLd = {
     '@context': 'https://schema.org',
@@ -133,7 +101,7 @@ export default async function HomePage({
       '@type': 'SearchAction',
       target: {
         '@type': 'EntryPoint',
-        urlTemplate: `${siteUrl}/?q={search_term_string}`,
+        urlTemplate: `${homeUrl || siteUrl}/?q={search_term_string}`,
       },
       'query-input': 'required name=search_term_string',
     },
@@ -161,7 +129,7 @@ export default async function HomePage({
       return {
         '@type': 'ListItem',
         position: idx + 1,
-        url: `${siteUrl}/games/${encodeURIComponent(game.slug)}`,
+        url: `${siteUrl}${localizeHref(`/games/${encodeURIComponent(game.slug)}`, locale)}`,
         name: loc.title,
         image: absoluteMediaUrl(game.coverUrl, siteUrl),
       };
@@ -234,19 +202,19 @@ export default async function HomePage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
-      <Suspense fallback={null}>
-        <StorefrontClient
-          initialCategories={catRes.items}
-          initialFeatured={featRes.items}
-          initialGames={gamesRes.items}
-          initialTotal={gamesRes.total}
-          initialTotalPages={gamesRes.totalPages}
-          initialQuery={params.q ?? ''}
-          initialCategory={params.category ?? 'all'}
-          initialTag={params.tag ?? ''}
-          siteSettings={siteSettings}
-        />
-      </Suspense>
+      <StorefrontClient
+        initialCategories={catRes.items.map(slimCategoryForClient)}
+        initialFeatured={featRes.items.map((g) => slimGameForCard(g, { keepTagline: true }))}
+        initialGames={gamesRes.items.map((g, idx) =>
+          slimGameForCard(g, { keepTagline: featRes.items.length === 0 && idx < 6 }),
+        )}
+        initialTotal={gamesRes.total}
+        initialTotalPages={gamesRes.totalPages}
+        initialQuery=""
+        initialCategory="all"
+        initialTag=""
+        siteSettings={slimSiteSettingsForClient(siteSettings)}
+      />
     </>
   );
 }

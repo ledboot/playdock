@@ -30,7 +30,7 @@ export function CollectionLandingClient({
   categories,
   siteSettings,
 }: CollectionLandingClientProps) {
-  const { locale, dict } = useI18n();
+  const { locale, dict, localizePath } = useI18n();
   const isZh = locale === 'zh';
   const { hydrated, isFavorite, toggleFavorite } = usePlayerStore();
 
@@ -82,7 +82,7 @@ export function CollectionLandingClient({
               aria-label="Breadcrumb"
               className="mb-3 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
             >
-              <Link href="/" className="font-semibold text-foreground hover:text-primary">
+              <Link href={localizePath('/')} className="font-semibold text-foreground hover:text-primary">
                 {dict.nav.home}
               </Link>
               <DockIcon name="chevron-right" className="h-3 w-3 opacity-60" />
@@ -186,7 +186,7 @@ export function CollectionLandingClient({
                     : 'Browse the homepage categories in the meantime, or check back shortly.'}
                 </p>
                 <Link
-                  href="/"
+                  href={localizePath('/')}
                   className="mt-4 inline-flex h-10 items-center rounded-xl bg-primary px-5 text-sm font-bold text-white"
                 >
                   {dict.nav.home}
@@ -253,15 +253,21 @@ export function CollectionLandingClient({
                     : 'Pick games by a different angle — no-install, mobile-friendly, or top-rated.'}
                 </p>
                 <div className="flex flex-wrap gap-2 pt-1">
-                  {relatedCollections.map((peer) => (
-                    <Link
-                      key={peer.slug}
-                      href={`/collections/${encodeURIComponent(peer.slug)}`}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
-                    >
-                      <span>{isZh ? peer.h1Zh : peer.h1En}</span>
-                    </Link>
-                  ))}
+                  {relatedCollections.map((peer) => {
+                    const peerHref =
+                      peer.slug === 'christmas-games'
+                        ? '/christmas-games'
+                        : `/collections/${encodeURIComponent(peer.slug)}`;
+                    return (
+                      <Link
+                        key={peer.slug}
+                        href={localizePath(peerHref)}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
+                      >
+                        <span>{isZh ? peer.h1Zh : peer.h1En}</span>
+                      </Link>
+                    );
+                  })}
                 </div>
 
                 {linkedCategories.length > 0 && (
@@ -275,7 +281,7 @@ export function CollectionLandingClient({
                         return (
                           <Link
                             key={cat.id}
-                            href={`/category/${encodeURIComponent(cat.slug)}`}
+                            href={localizePath(`/category/${encodeURIComponent(cat.slug)}`)}
                             className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
                           >
                             <span>{cLoc.name}</span>

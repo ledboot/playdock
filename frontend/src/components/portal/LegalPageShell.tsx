@@ -28,7 +28,7 @@ export function LegalPageShell({
   subtitle,
   children,
 }: LegalPageShellProps) {
-  const { dict } = useI18n();
+  const { dict, localizePath } = useI18n();
   const { hydrated, favorites } = usePlayerStore();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -66,7 +66,7 @@ export function LegalPageShell({
               aria-label="Breadcrumb"
               className="mb-4 flex items-center gap-1.5 text-xs text-muted-foreground"
             >
-              <Link href="/" className="font-semibold text-foreground hover:text-primary">
+              <Link href={localizePath('/')} className="font-semibold text-foreground hover:text-primary">
                 {dict.nav.home}
               </Link>
               <DockIcon name="chevron-right" className="h-3 w-3 opacity-60" />

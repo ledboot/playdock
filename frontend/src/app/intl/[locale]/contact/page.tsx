@@ -1,36 +1,45 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import type { Category } from '@/lib/types';
+import { localizeHref, resolveRouteLocale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import { getApiInternalUrl, getRequestLocale } from '@/lib/i18n/server';
-import { buildBilingualAlternates, fetchSiteSettingsServer } from '@/lib/seo';
+import { getApiInternalUrl } from '@/lib/i18n/server';
+import {
+  PORTAL_REVALIDATE_SECONDS,
+  buildBilingualAlternates,
+  fetchJsonISR,
+  fetchSiteSettingsServer,
+  slimCategoryForClient,
+} from '@/lib/seo';
 import { LegalPageShell } from '@/components/portal/LegalPageShell';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
+export const dynamicParams = true;
 
-async function fetchCategoriesSafe(): Promise<Category[]> {
-  try {
-    const res = await fetch(`${getApiInternalUrl()}/api/categories`, { cache: 'no-store' });
-    if (!res.ok) return [];
-    const data = (await res.json()) as { items: Category[] };
-    return data.items || [];
-  } catch {
-    return [];
-  }
+export function generateStaticParams() {
+  return [];
+}
+
+function assertValidLocale(raw: string): 'en' | 'zh' {
+  if (raw !== 'en' && raw !== 'zh') notFound();
+  return resolveRouteLocale(raw);
 }
 
 export async function generateMetadata({
-  searchParams,
+  params,
 }: {
-  searchParams: Promise<{ lang?: string }>;
+  params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
-  const sp = await searchParams;
-  const locale = await getRequestLocale(sp.lang);
+  const { locale: rawLocale } = await params;
+  const locale = assertValidLocale(rawLocale);
   const dict = getDictionary(locale);
-  const alternates = buildBilingualAlternates('/contact', sp.lang);
+  const alternates = buildBilingualAlternates('/contact', locale);
   const isZh = locale === 'zh';
 
-  const title = isZh ? '联系我们、开发者投稿与 DMCA 声明' : 'Contact, Developer Submissions & DMCA';
+  const title = isZh
+    ? '联系我们、开发者投稿与 DMCA 声明'
+    : 'Contact, Developer Submissions & DMCA';
   const description = isZh
     ? '联系游舱 PlayDock 运营团队：反馈故障游戏、提交原创 HTML5 游戏作品或发起 DMCA 版权撤下请求。'
     : 'Contact the PlayDock team for broken game reports, HTML5 developer submissions, partnerships, or DMCA copyright notices.';
@@ -50,16 +59,20 @@ export async function generateMetadata({
 }
 
 export default async function ContactPage({
-  searchParams,
+  params,
 }: {
-  searchParams: Promise<{ lang?: string }>;
+  params: Promise<{ locale: string }>;
 }) {
-  const sp = await searchParams;
-  const [locale, categories, siteSettings] = await Promise.all([
-    getRequestLocale(sp.lang),
-    fetchCategoriesSafe(),
+  const { locale: rawLocale } = await params;
+  const locale = assertValidLocale(rawLocale);
+  const [catRes, siteSettings] = await Promise.all([
+    fetchJsonISR<{ items: Category[] }>(
+      `${getApiInternalUrl()}/api/categories`,
+      PORTAL_REVALIDATE_SECONDS,
+    ),
     fetchSiteSettingsServer(),
   ]);
+  const categories = catRes.items.map(slimCategoryForClient);
   const isZh = locale === 'zh';
   const email = siteSettings.contactEmail || 'support@playdock.top';
 
@@ -94,7 +107,10 @@ export default async function ContactPage({
             <h2 className="font-display text-lg font-bold text-foreground">1. 玩家游戏故障反馈</h2>
             <p>
               如发现某款游戏无法加载、黑屏或按键无响应，最快捷的方式是在对应游戏剧场页控制栏点击「报错反馈」，工单会直达运营待处理队列；您也可以在{' '}
-              <Link href="/" className="font-semibold text-primary underline">
+              <Link
+                href={localizeHref('/', locale)}
+                className="font-semibold text-primary underline"
+              >
                 游戏大厅
               </Link>{' '}
               浏览其他可用作品。
@@ -148,7 +164,10 @@ export default async function ContactPage({
             <h2 className="font-display text-lg font-bold text-foreground">1. Broken Game Reports</h2>
             <p>
               For the fastest fix on a frozen canvas or broken link, click &ldquo;Report Issue&rdquo; right inside the game theater control bar. Reports route immediately to our admin triage queue, or return to the{' '}
-              <Link href="/" className="font-semibold text-primary underline">
+              <Link
+                href={localizeHref('/', locale)}
+                className="font-semibold text-primary underline"
+              >
                 Game Catalog
               </Link>{' '}
               for other verified titles.

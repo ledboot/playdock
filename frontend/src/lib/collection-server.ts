@@ -1,5 +1,6 @@
 import type { Category, GameListResponse } from '@/lib/types';
 import { getApiInternalUrl } from '@/lib/i18n/server';
+import { fetchJsonISR, PORTAL_REVALIDATE_SECONDS } from '@/lib/seo';
 import type { CollectionDef } from '@/lib/collections';
 
 export const COLLECTION_PAGE_SIZE = 48;
@@ -8,24 +9,6 @@ export interface CollectionPageData {
   games: GameListResponse['items'];
   total: number;
   categories: Category[];
-}
-
-const EMPTY_LIST: GameListResponse = {
-  items: [],
-  total: 0,
-  page: 1,
-  pageSize: COLLECTION_PAGE_SIZE,
-  totalPages: 1,
-};
-
-async function fetchJsonSafe<T>(url: string, fallback: T): Promise<T> {
-  try {
-    const res = await fetch(url, { cache: 'no-store' });
-    if (!res.ok) return fallback;
-    return (await res.json()) as T;
-  } catch {
-    return fallback;
-  }
 }
 
 /** Translate a collection definition into a public games API query string. */
@@ -51,7 +34,10 @@ export function buildCollectionCountUrl(collection: CollectionDef): string {
 }
 
 export async function loadCollectionTotal(collection: CollectionDef): Promise<number> {
-  const res = await fetchJsonSafe<GameListResponse>(buildCollectionCountUrl(collection), EMPTY_LIST);
+  const res = await fetchJsonISR<GameListResponse>(
+    buildCollectionCountUrl(collection),
+    PORTAL_REVALIDATE_SECONDS,
+  );
   return res.total;
 }
 
@@ -61,8 +47,11 @@ export async function loadCollectionPageData(
 ): Promise<CollectionPageData> {
   const apiUrl = getApiInternalUrl();
   const [gamesRes, catRes] = await Promise.all([
-    fetchJsonSafe<GameListResponse>(buildCollectionGamesUrl(collection, page), EMPTY_LIST),
-    fetchJsonSafe<{ items: Category[] }>(`${apiUrl}/api/categories`, { items: [] }),
+    fetchJsonISR<GameListResponse>(
+      buildCollectionGamesUrl(collection, page),
+      PORTAL_REVALIDATE_SECONDS,
+    ),
+    fetchJsonISR<{ items: Category[] }>(`${apiUrl}/api/categories`, PORTAL_REVALIDATE_SECONDS),
   ]);
 
   return {

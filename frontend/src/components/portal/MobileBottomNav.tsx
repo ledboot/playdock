@@ -22,7 +22,7 @@ export function MobileBottomNav({
   onOpenCategories,
   onJumpSaved,
 }: MobileBottomNavProps) {
-  const { locale } = useI18n();
+  const { locale, localizePath } = useI18n();
   const isZh = locale === 'zh';
 
   const items: Array<{
@@ -122,7 +122,7 @@ export function MobileBottomNav({
             return (
               <Link
                 key={item.key}
-                href={item.href}
+                href={localizePath(item.href)}
                 aria-current={item.active ? 'page' : undefined}
                 className={baseCls}
               >

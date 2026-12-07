@@ -1,33 +1,39 @@
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import { getRequestLocale, getSiteUrl } from '@/lib/i18n/server';
-import { localizeGame } from '@/lib/i18n/config';
+import { getSiteUrl } from '@/lib/i18n/server';
+import { localizeGame, localizeHref, resolveRouteLocale } from '@/lib/i18n/config';
 import {
   absoluteMediaUrl,
   buildBilingualAlternates,
   fetchSiteSettingsServer,
+  slimCategoryForClient,
+  slimGameForCard,
+  slimSiteSettingsForClient,
 } from '@/lib/seo';
 import { findCollection } from '@/lib/collections';
 import { loadCollectionPageData, loadCollectionTotal } from '@/lib/collection-server';
 import { CollectionLandingClient } from '@/components/portal/CollectionLandingClient';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
+export const dynamicParams = true;
 
-interface CollectionSearchParams {
-  lang?: string;
+export function generateStaticParams() {
+  return [];
+}
+
+function assertValidLocale(raw: string): 'en' | 'zh' {
+  if (raw !== 'en' && raw !== 'zh') notFound();
+  return resolveRouteLocale(raw);
 }
 
 export async function generateMetadata({
   params,
-  searchParams,
 }: {
-  params: Promise<{ slug: string }>;
-  searchParams: Promise<CollectionSearchParams>;
+  params: Promise<{ locale: string; slug: string }>;
 }): Promise<Metadata> {
-  const { slug } = await params;
-  const sp = await searchParams;
-  const locale = await getRequestLocale(sp.lang);
+  const { locale: rawLocale, slug } = await params;
+  const locale = assertValidLocale(rawLocale);
   const dict = getDictionary(locale);
   const siteUrl = getSiteUrl();
   const isZh = locale === 'zh';
@@ -44,7 +50,7 @@ export async function generateMetadata({
   const title = titleTemplate.replace('%s', total.toLocaleString(isZh ? 'zh-CN' : 'en-US'));
   const desc = description.replace('%s', total.toLocaleString(isZh ? 'zh-CN' : 'en-US'));
 
-  const alternates = buildBilingualAlternates(`/collections/${collection.slug}`, sp.lang);
+  const alternates = buildBilingualAlternates(`/collections/${collection.slug}`, locale);
 
   return {
     title,
@@ -79,14 +85,11 @@ export async function generateMetadata({
 
 export default async function CollectionPage({
   params,
-  searchParams,
 }: {
-  params: Promise<{ slug: string }>;
-  searchParams: Promise<CollectionSearchParams>;
+  params: Promise<{ locale: string; slug: string }>;
 }) {
-  const { slug } = await params;
-  const sp = await searchParams;
-  const locale = await getRequestLocale(sp.lang);
+  const { locale: rawLocale, slug } = await params;
+  const locale = assertValidLocale(rawLocale);
   const dict = getDictionary(locale);
   const siteUrl = getSiteUrl();
   const isZh = locale === 'zh';
@@ -97,7 +100,7 @@ export default async function CollectionPage({
   // The Christmas landing owns the clean root-level URL; keep a single
   // canonical address instead of serving the same collection twice.
   if (collection.slug === 'christmas-games') {
-    permanentRedirect('/christmas-games');
+    permanentRedirect(localizeHref('/christmas-games', locale));
   }
 
   const [data, siteSettings] = await Promise.all([
@@ -110,7 +113,9 @@ export default async function CollectionPage({
     '%s',
     data.total.toLocaleString(isZh ? 'zh-CN' : 'en-US'),
   );
-  const pageUrl = `${siteUrl}/collections/${collection.slug}`;
+  const pageUrl = `${siteUrl}${localizeHref(`/collections/${collection.slug}`, locale)}`;
+  const homeUrl =
+    localizeHref('/', locale) === '/' ? siteUrl : `${siteUrl}${localizeHref('/', locale)}`;
   const faqs = isZh ? collection.faqsZh : collection.faqsEn;
 
   const collectionJsonLd = {
@@ -133,7 +138,7 @@ export default async function CollectionPage({
       return {
         '@type': 'ListItem',
         position: idx + 1,
-        url: `${siteUrl}/games/${encodeURIComponent(game.slug)}`,
+        url: `${siteUrl}${localizeHref(`/games/${encodeURIComponent(game.slug)}`, locale)}`,
         name: gLoc.title,
         image: absoluteMediaUrl(game.coverUrl, siteUrl),
       };
@@ -144,7 +149,7 @@ export default async function CollectionPage({
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: dict.nav.home, item: siteUrl },
+      { '@type': 'ListItem', position: 1, name: dict.nav.home, item: homeUrl },
       { '@type': 'ListItem', position: 2, name: h1, item: pageUrl },
     ],
   };
@@ -179,10 +184,10 @@ export default async function CollectionPage({
       />
       <CollectionLandingClient
         collection={collection}
-        games={data.games}
+        games={data.games.map((g) => slimGameForCard(g))}
         total={data.total}
-        categories={data.categories}
-        siteSettings={siteSettings}
+        categories={data.categories.map(slimCategoryForClient)}
+        siteSettings={slimSiteSettingsForClient(siteSettings)}
       />
     </>
   );

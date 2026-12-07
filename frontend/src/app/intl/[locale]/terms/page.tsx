@@ -1,33 +1,40 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import type { Category } from '@/lib/types';
+import { localizeHref, resolveRouteLocale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import { getApiInternalUrl, getRequestLocale } from '@/lib/i18n/server';
-import { buildBilingualAlternates, fetchSiteSettingsServer } from '@/lib/seo';
+import { getApiInternalUrl } from '@/lib/i18n/server';
+import {
+  PORTAL_REVALIDATE_SECONDS,
+  buildBilingualAlternates,
+  fetchJsonISR,
+  fetchSiteSettingsServer,
+  slimCategoryForClient,
+} from '@/lib/seo';
 import { LegalPageShell } from '@/components/portal/LegalPageShell';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
+export const dynamicParams = true;
 
-async function fetchCategoriesSafe(): Promise<Category[]> {
-  try {
-    const res = await fetch(`${getApiInternalUrl()}/api/categories`, { cache: 'no-store' });
-    if (!res.ok) return [];
-    const data = (await res.json()) as { items: Category[] };
-    return data.items || [];
-  } catch {
-    return [];
-  }
+export function generateStaticParams() {
+  return [];
+}
+
+function assertValidLocale(raw: string): 'en' | 'zh' {
+  if (raw !== 'en' && raw !== 'zh') notFound();
+  return resolveRouteLocale(raw);
 }
 
 export async function generateMetadata({
-  searchParams,
+  params,
 }: {
-  searchParams: Promise<{ lang?: string }>;
+  params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
-  const sp = await searchParams;
-  const locale = await getRequestLocale(sp.lang);
+  const { locale: rawLocale } = await params;
+  const locale = assertValidLocale(rawLocale);
   const dict = getDictionary(locale);
-  const alternates = buildBilingualAlternates('/terms', sp.lang);
+  const alternates = buildBilingualAlternates('/terms', locale);
   const isZh = locale === 'zh';
 
   const title = isZh ? '服务条款' : 'Terms of Service';
@@ -50,16 +57,20 @@ export async function generateMetadata({
 }
 
 export default async function TermsPage({
-  searchParams,
+  params,
 }: {
-  searchParams: Promise<{ lang?: string }>;
+  params: Promise<{ locale: string }>;
 }) {
-  const sp = await searchParams;
-  const [locale, categories, siteSettings] = await Promise.all([
-    getRequestLocale(sp.lang),
-    fetchCategoriesSafe(),
+  const { locale: rawLocale } = await params;
+  const locale = assertValidLocale(rawLocale);
+  const [catRes, siteSettings] = await Promise.all([
+    fetchJsonISR<{ items: Category[] }>(
+      `${getApiInternalUrl()}/api/categories`,
+      PORTAL_REVALIDATE_SECONDS,
+    ),
     fetchSiteSettingsServer(),
   ]);
+  const categories = catRes.items.map(slimCategoryForClient);
   const isZh = locale === 'zh';
   const email = siteSettings.contactEmail || 'support@playdock.top';
 
@@ -87,7 +98,10 @@ export default async function TermsPage({
             <h2 className="font-display text-lg font-bold text-foreground">2. 知识产权与版权归属</h2>
             <p>
               PlayDock 网站界面、品牌标识与原创街机作品归 PlayDock Studio 所有；由 GameDistribution 或合作独立工作室授权展示的第三方 HTML5 游戏，其版权与商标均归各自开发者及发行商所有。如认为站内内容侵犯了您的合法权益，请查阅{' '}
-              <Link href="/contact" className="font-semibold text-primary underline">
+              <Link
+                href={localizeHref('/contact', locale)}
+                className="font-semibold text-primary underline"
+              >
                 版权投诉 (DMCA) 指南
               </Link>
               。
@@ -122,7 +136,10 @@ export default async function TermsPage({
             <h2 className="font-display text-lg font-bold text-foreground">2. Intellectual Property</h2>
             <p>
               The PlayDock brand, interface, and PlayDock Original games are proprietary to PlayDock Studio. Licensed third-party HTML5/WebGL games displayed via GameDistribution or partner studios remain the intellectual property of their respective owners. See our{' '}
-              <Link href="/contact" className="font-semibold text-primary underline">
+              <Link
+                href={localizeHref('/contact', locale)}
+                className="font-semibold text-primary underline"
+              >
                 Contact &amp; DMCA page
               </Link>{' '}
               for copyright takedown requests.

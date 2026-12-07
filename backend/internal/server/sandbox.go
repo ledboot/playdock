@@ -44,6 +44,7 @@ func NewSandboxHandler(cfg config.Config) http.Handler {
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("Cross-Origin-Resource-Policy", "cross-origin")
 		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400")
 
 		// Support Unity WebGL / Godot pre-compressed assets (.br / .gz)
 		lower := strings.ToLower(filePath)

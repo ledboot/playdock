@@ -49,7 +49,7 @@ export function GameDetailClient({
   const stageRef = useRef<HTMLDivElement>(null);
   const ratingGroupRef = useRef<HTMLDivElement>(null);
 
-  const { locale, dict } = useI18n();
+  const { locale, dict, localizePath } = useI18n();
   const isZh = locale === 'zh';
   const { hydrated, favorites, isFavorite, toggleFavorite, recordRecentPlay } = usePlayerStore();
 
@@ -384,7 +384,7 @@ export function GameDetailClient({
                 className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
               >
                 <Link
-                  href="/"
+                  href={localizePath('/')}
                   className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg bg-card px-2.5 font-semibold text-foreground ring-1 ring-border hover:text-primary sm:bg-transparent sm:px-0 sm:ring-0"
                 >
                   <DockIcon name="chevron-left" className="h-3.5 w-3.5 sm:hidden" />
@@ -394,7 +394,7 @@ export function GameDetailClient({
                   <>
                     <DockIcon name="chevron-right" className="h-3 w-3 opacity-60" />
                     <Link
-                      href={`/category/${encodeURIComponent(game.categorySlug)}`}
+                      href={localizePath(`/category/${encodeURIComponent(game.categorySlug)}`)}
                       className="shrink-0 font-semibold hover:text-primary"
                     >
                       {loc.categoryName}
@@ -435,7 +435,7 @@ export function GameDetailClient({
                 </h1>
                 <p className="mt-2 text-sm text-muted-foreground">{dict.detail.notFoundDesc}</p>
                 <Link
-                  href="/"
+                  href={localizePath('/')}
                   className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-bold text-white"
                 >
                   {dict.detail.backHome}
@@ -777,7 +777,7 @@ export function GameDetailClient({
                     <div className="flex flex-wrap items-center gap-2">
                       {loc.categoryName && game.categorySlug && (
                         <Link
-                          href={`/category/${encodeURIComponent(game.categorySlug)}`}
+                          href={localizePath(`/category/${encodeURIComponent(game.categorySlug)}`)}
                           className="inline-flex min-h-8 items-center rounded-lg px-3 py-1 text-xs font-bold text-white transition-opacity hover:opacity-90 active:scale-95"
                           style={{
                             backgroundColor: pickCategoryHardwareColor(game.categorySlug),
@@ -862,7 +862,7 @@ export function GameDetailClient({
                         {loc.tags.map((tag) => (
                           <Link
                             key={tag}
-                            href={`/?tag=${encodeURIComponent(tag)}`}
+                            href={localizePath(`/?tag=${encodeURIComponent(tag)}`)}
                             className="inline-flex min-h-8 items-center rounded-lg border border-border bg-background px-3 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:border-primary hover:text-primary active:scale-95"
                           >
                             #{tag}
