@@ -75,6 +75,7 @@ export default async function AboutPage({
       url: siteUrl,
       logo: `${siteUrl}/icon.svg`,
       email: siteSettings.contactEmail || 'support@playdock.top',
+      sameAs: ['https://www.youtube.com/@PlayDockTop'],
     },
   };
 

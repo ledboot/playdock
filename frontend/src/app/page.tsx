@@ -148,6 +148,7 @@ export default async function HomePage({
     logo: `${siteUrl}/icon.svg`,
     email: siteSettings.contactEmail || 'support@playdock.top',
     description: dict.seo.siteDescription,
+    sameAs: ['https://www.youtube.com/@PlayDockTop'],
   };
 
   const itemListJsonLd = {
