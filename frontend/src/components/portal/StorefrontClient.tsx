@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import type { Category, Game, InputMode, SiteSettings } from '@/lib/types';
 import { api } from '@/lib/api';
 import { usePlayerStore } from '@/lib/player-store';
+import { COLLECTIONS } from '@/lib/collections';
 import { localizeCategory, localizeGame } from '@/lib/i18n/config';
 import { useI18n } from '@/components/i18n/LanguageProvider';
 import { AnimatedSwitch } from '@/components/spectrumui/animated-switch';
@@ -688,6 +689,53 @@ export function StorefrontClient({
               })}
             </nav>
 
+            {/* 0. Portal SEO Masthead H1 + Quick Collection Hubs */}
+            {isPureHome && (
+              <header className="mb-3.5 flex flex-col gap-2 rounded-2xl border border-border/80 bg-card/75 px-4 py-2.5 sm:mb-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex h-5 items-center rounded-md bg-primary/15 px-2 font-mono text-[10px] font-extrabold tracking-wider text-primary uppercase">
+                    {isZh
+                      ? `${totalGames.toLocaleString('zh-CN')}+ 即点即玩`
+                      : `${totalGames.toLocaleString('en-US')}+ Instant Play`}
+                  </span>
+                  <h1 className="font-display text-sm font-extrabold tracking-tight text-foreground sm:text-base lg:text-lg">
+                    {isZh
+                      ? '游舱 PlayDock — 免费在线即玩 HTML5 网页小游戏'
+                      : 'PlayDock — Free Instant HTML5 & WebGL Browser Games'}
+                  </h1>
+                </div>
+                <nav
+                  aria-label={isZh ? '热门游戏专题直达' : 'Featured game collections'}
+                  className="no-scrollbar -mx-1 flex items-center gap-1.5 overflow-x-auto px-1 text-[11px] font-semibold"
+                >
+                  <Link
+                    href={localizePath('/christmas-games')}
+                    className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-primary/35 bg-primary/10 px-2.5 text-primary transition-colors hover:bg-primary hover:text-white"
+                  >
+                    <span>{isZh ? '圣诞特辑' : 'Christmas Games'}</span>
+                  </Link>
+                  <Link
+                    href={localizePath('/collections/free-browser-games')}
+                    className="inline-flex h-7 shrink-0 items-center rounded-lg border border-border bg-background px-2.5 text-foreground transition-colors hover:border-primary hover:text-primary"
+                  >
+                    <span>{isZh ? '免下载精选' : 'Zero-Install'}</span>
+                  </Link>
+                  <Link
+                    href={localizePath('/collections/io-games')}
+                    className="inline-flex h-7 shrink-0 items-center rounded-lg border border-border bg-background px-2.5 text-foreground transition-colors hover:border-primary hover:text-primary"
+                  >
+                    <span>{isZh ? '.io 多人对战' : '.io Arena'}</span>
+                  </Link>
+                  <Link
+                    href={localizePath('/collections/mobile-browser-games')}
+                    className="inline-flex h-7 shrink-0 items-center rounded-lg border border-border bg-background px-2.5 text-foreground transition-colors hover:border-primary hover:text-primary"
+                  >
+                    <span>{isZh ? '手机触屏榜' : 'Mobile Touch'}</span>
+                  </Link>
+                </nav>
+              </header>
+            )}
+
             {/* 1. Cinema Deck Widescreen Banner + Embedded Floating Cartridge Dock */}
             {isPureHome && primaryHero && primaryHeroLoc && (
               <section
@@ -821,9 +869,9 @@ export function StorefrontClient({
 
                     {/* Main Spotlight Title, Description & Actions */}
                     <div data-hero-copy="true" className="my-auto max-w-[42rem] py-3 sm:py-4 lg:py-5">
-                      <h1 className="font-display text-[1.75rem] leading-tight font-extrabold tracking-tight text-white drop-shadow-xs sm:text-4xl lg:text-5xl xl:text-[3.35rem]">
+                      <h2 className="font-display text-[1.75rem] leading-tight font-extrabold tracking-tight text-white drop-shadow-xs sm:text-4xl lg:text-5xl xl:text-[3.35rem]">
                         {primaryHeroLoc.title}
-                      </h1>
+                      </h2>
                       <p className="mt-2 max-w-[52ch] line-clamp-2 text-xs leading-relaxed text-slate-200/90 sm:mt-2.5 sm:text-sm lg:text-[15px]">
                         {primaryHeroLoc.tagline || primaryHeroLoc.description}
                       </p>
@@ -1050,12 +1098,21 @@ export function StorefrontClient({
             <section aria-label={dict.home.footerHall}>
               <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <h2 className="font-display text-base font-extrabold text-foreground sm:text-xl">
-                    {headingTitle}
-                    <span className="ml-2 font-mono text-sm font-semibold tabular-nums text-muted-foreground">
-                      [{totalGames}]
-                    </span>
-                  </h2>
+                  {isPureHome ? (
+                    <h2 className="font-display text-base font-extrabold text-foreground sm:text-xl">
+                      {headingTitle}
+                      <span className="ml-2 font-mono text-sm font-semibold tabular-nums text-muted-foreground">
+                        [{totalGames}]
+                      </span>
+                    </h2>
+                  ) : (
+                    <h1 className="font-display text-base font-extrabold text-foreground sm:text-xl">
+                      {headingTitle}
+                      <span className="ml-2 font-mono text-sm font-semibold tabular-nums text-muted-foreground">
+                        [{totalGames}]
+                      </span>
+                    </h1>
+                  )}
                   {!isPureHome && (
                     <button
                       type="button"
@@ -1270,6 +1327,24 @@ export function StorefrontClient({
                           })}
                       </div>
                     )}
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {COLLECTIONS.map((col) => {
+                        const colHref =
+                          col.slug === 'christmas-games'
+                            ? '/christmas-games'
+                            : `/collections/${encodeURIComponent(col.slug)}`;
+                        const label = isZh ? col.h1Zh : col.h1En;
+                        return (
+                          <Link
+                            key={col.slug}
+                            href={localizePath(colHref)}
+                            className="inline-flex items-center rounded-lg border border-border/80 bg-secondary/50 px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+                          >
+                            {label}
+                          </Link>
+                        );
+                      })}
+                    </div>
                   </div>
 
                   <div className="space-y-2.5 lg:col-span-7">

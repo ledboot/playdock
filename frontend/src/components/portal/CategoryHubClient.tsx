@@ -23,6 +23,22 @@ export interface CategoryFaqItem {
   a: string;
 }
 
+function buildVisiblePages(current: number, total: number): (number | 'ellipsis')[] {
+  if (total <= 12) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const pages: (number | 'ellipsis')[] = [1];
+  const start = Math.max(2, current - 2);
+  const end = Math.min(total - 1, current + 2);
+  if (start > 2) pages.push('ellipsis');
+  for (let p = start; p <= end; p++) {
+    pages.push(p);
+  }
+  if (end < total - 1) pages.push('ellipsis');
+  pages.push(total);
+  return pages;
+}
+
 interface CategoryHubClientProps {
   category: Category;
   categories: Category[];
@@ -187,7 +203,7 @@ export function CategoryHubClient({
                 </section>
 
                 {totalPages > 1 && (
-                  <nav aria-label="Pagination" className="mt-8 flex items-center justify-center gap-2">
+                  <nav aria-label="Pagination" className="mt-8 flex flex-wrap items-center justify-center gap-2">
                     {page > 1 ? (
                       <Link
                         href={pageHref(page - 1)}
@@ -203,7 +219,33 @@ export function CategoryHubClient({
                       </span>
                     )}
 
-                    <span className="px-2.5 font-mono text-xs font-semibold tabular-nums text-muted-foreground sm:text-sm">
+                    <div className="hidden flex-wrap items-center justify-center gap-1 sm:flex">
+                      {buildVisiblePages(page, totalPages).map((item, idx) =>
+                        item === 'ellipsis' ? (
+                          <span
+                            key={`ellipsis-${idx}`}
+                            className="px-2 font-mono text-xs text-muted-foreground"
+                          >
+                            …
+                          </span>
+                        ) : (
+                          <Link
+                            key={item}
+                            href={pageHref(item)}
+                            aria-current={item === page ? 'page' : undefined}
+                            className={`inline-flex h-10 min-w-10 items-center justify-center rounded-xl border px-3 font-mono text-xs font-bold tabular-nums transition-colors ${
+                              item === page
+                                ? 'border-primary bg-primary text-primary-foreground shadow-xs'
+                                : 'border-border bg-card text-foreground hover:border-primary hover:text-primary'
+                            }`}
+                          >
+                            {item}
+                          </Link>
+                        ),
+                      )}
+                    </div>
+
+                    <span className="px-2.5 font-mono text-xs font-semibold tabular-nums text-muted-foreground sm:hidden">
                       {dict.home.pageInfo(page, totalPages)}
                     </span>
 

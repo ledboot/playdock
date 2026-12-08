@@ -122,7 +122,9 @@ export default async function HomePage({
   const itemListJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: dict.home.allPlayableGames(gamesRes.total),
+    name: isZh
+      ? '游舱 PlayDock 热门即玩网页游戏精选'
+      : 'Featured & Popular Playable Browser Games on PlayDock',
     numberOfItems: gamesRes.items.length,
     itemListElement: gamesRes.items.map((game, idx) => {
       const loc = localizeGame(game, locale);
