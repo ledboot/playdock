@@ -280,3 +280,35 @@ func TestValidateAdminPathAndSecurityRules(t *testing.T) {
 		t.Fatalf("expected ads.txt fallback not to mention /admin, got %q", adsTxt)
 	}
 }
+
+func TestIsAutomatedBotUserAgent(t *testing.T) {
+	bots := []string{
+		"",
+		"   ",
+		"Mozilla/5.0",
+		"node",
+		"Cloudflare-AI-Search-External (https://developers.cloudflare.com/ai-search; ai-search@cloudflare.com)",
+		"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/152.0.0.0 Safari/537.36",
+		"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_7_3) AppleWebKit/537.36 (KHTML, like Gecko, GoogleAdSenseInfeed) Chrome/41.0.2272.118 Safari/537.36",
+		"Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+		"curl/8.7.1",
+	}
+	for _, ua := range bots {
+		if !server.IsAutomatedBotUserAgent(ua) {
+			t.Fatalf("expected bot classification for %q", ua)
+		}
+	}
+
+	humans := []string{
+		"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+		"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15",
+		"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+		"Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+		"Mozilla/5.0 (X11; Linux x86_64; RobotBrowser/1.0) AppleWebKit/537.36",
+	}
+	for _, ua := range humans {
+		if server.IsAutomatedBotUserAgent(ua) {
+			t.Fatalf("unexpected bot classification for genuine browser %q", ua)
+		}
+	}
+}

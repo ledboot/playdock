@@ -10,6 +10,7 @@ import type { Category, Game, SiteSettings } from '@/lib/types';
 import { api } from '@/lib/api';
 import { usePlayerStore } from '@/lib/player-store';
 import { sessionSeconds, trackEvent } from '@/lib/analytics';
+import { isAutomatedBotClient } from '@/lib/public-routes';
 import { formatPlayCountLocalized, localizeGame } from '@/lib/i18n/config';
 import { buildGameTips } from '@/lib/game-tips';
 import { useI18n } from '@/components/i18n/LanguageProvider';
@@ -184,7 +185,7 @@ export function GameDetailClient({
       setGame(initialGame);
       setRelated(initialRelated);
       setLoading(false);
-      if (initialGame.status === 'published') {
+      if (initialGame.status === 'published' && !isAutomatedBotClient()) {
         recordRecentPlay(initialGame.slug);
         api
           .recordPlay(initialGame.slug)
@@ -205,7 +206,7 @@ export function GameDetailClient({
         if (!active) return;
         setGame(res.game);
         setRelated(res.related);
-        if (res.game.status === 'published') {
+        if (res.game.status === 'published' && !isAutomatedBotClient()) {
           recordRecentPlay(res.game.slug);
           api.recordPlay(res.game.slug).catch(() => {});
         }

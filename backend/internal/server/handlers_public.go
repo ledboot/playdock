@@ -2,11 +2,23 @@ package server
 
 import (
 	"net/http"
+	"regexp"
 	"strings"
 
 	"github.com/playdock/game-hub-backend/internal/auth"
 	"github.com/playdock/game-hub-backend/internal/models"
 )
+
+var automatedBotUARegex = regexp.MustCompile(`(?i)HeadlessChrome|PhantomJS|Playwright|Puppeteer|Selenium|Cloudflare-AI-Search|Cloudflare-AgentReadiness|GoogleAdSense|Mediapartners-Google|AdsBot-Google|Googlebot|Bingbot|BingPreview|Yandex|Baiduspider|Bytespider|PetalBot|SemrushBot|AhrefsBot|MJ12bot|DotBot|GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|PerplexityBot|Applebot|facebookexternalhit|Twitterbot|Slackbot|Discordbot|WhatsApp|Lighthouse|Chrome-Lighthouse|PageSpeed|PTST|(^|[^a-z])bot($|[^a-z])|crawler|spider|curl/|wget/|python-requests|python-urllib|aiohttp|node-fetch|undici`)
+
+// IsAutomatedBotUserAgent reports whether ua belongs to a crawler, headless runner, or CLI fetcher.
+func IsAutomatedBotUserAgent(ua string) bool {
+	trimmed := strings.TrimSpace(ua)
+	if trimmed == "" || strings.EqualFold(trimmed, "Mozilla/5.0") || strings.EqualFold(trimmed, "node") {
+		return true
+	}
+	return automatedBotUARegex.MatchString(trimmed)
+}
 
 func (a *API) handleHealth(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
@@ -158,6 +170,19 @@ func (a *API) handleGameDetail(w http.ResponseWriter, r *http.Request) {
 
 func (a *API) handleRecordPlay(w http.ResponseWriter, r *http.Request) {
 	slug := r.PathValue("slug")
+	if IsAutomatedBotUserAgent(r.UserAgent()) {
+		game, err := a.store.GetGameBySlug(r.Context(), slug)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "记录游玩失败")
+			return
+		}
+		if game == nil || game.Status != "published" {
+			writeError(w, http.StatusNotFound, "游戏不存在或未上架")
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]int64{"playCount": game.PlayCount})
+		return
+	}
 	count, found, err := a.store.IncrementPlayCount(r.Context(), slug)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "记录游玩失败")

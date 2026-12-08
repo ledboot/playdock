@@ -4,7 +4,11 @@ import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import Script from 'next/script';
 import type { SiteSettings } from '@/lib/types';
-import { isPublicPortalPathname, normalizeGtmContainerId } from '@/lib/public-routes';
+import {
+  isAutomatedBotClient,
+  isPublicPortalPathname,
+  normalizeGtmContainerId,
+} from '@/lib/public-routes';
 
 export const CONSENT_STORAGE_KEY = 'playdock_consent_v1';
 export const CONSENT_CHANGE_EVENT = 'playdock-consent-change';
@@ -41,7 +45,7 @@ export function ThirdPartyScripts({ settings }: { settings: SiteSettings }) {
     if (!isPublicRoute) return;
     const pushConsent = () => {
       const mode = syncAdsenseConsentFlag();
-      if (gtmId) {
+      if (gtmId && !isAutomatedBotClient()) {
         window.dataLayer = window.dataLayer || [];
         window.dataLayer.push({
           event: 'playdock_consent_update',
@@ -56,7 +60,7 @@ export function ThirdPartyScripts({ settings }: { settings: SiteSettings }) {
   }, [isPublicRoute, gtmId]);
 
   useEffect(() => {
-    if (!isPublicRoute || !gtmId || !pathname) return;
+    if (!isPublicRoute || !gtmId || !pathname || isAutomatedBotClient()) return;
     if (prevPathRef.current === null) {
       prevPathRef.current = pathname;
       return;
