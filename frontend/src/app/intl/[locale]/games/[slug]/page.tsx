@@ -1,7 +1,12 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import type { Game } from '@/lib/types';
-import { localizeGame, localizeHref, resolveRouteLocale } from '@/lib/i18n/config';
+import {
+  hasChineseGameLocalization,
+  localizeGame,
+  localizeHref,
+  resolveRouteLocale,
+} from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { getApiInternalUrl, getSiteUrl } from '@/lib/i18n/server';
 import {
@@ -123,12 +128,12 @@ export async function generateMetadata({
 
   const game = data.game;
   const loc = localizeGame(game, locale);
+  const hasZhLoc = hasChineseGameLocalization(game);
+  const gamePath = `/games/${encodeURIComponent(game.slug)}`;
+  const enUrl = `${siteUrl}${gamePath}`;
   const pageTitle = `${loc.title} - ${dict.seo.gameTitleSuffix}`;
   const description = loc.tagline || loc.description || dict.seo.gameDefaultDesc(loc.title);
-  const alternates = buildBilingualAlternates(
-    `/games/${encodeURIComponent(game.slug)}`,
-    locale,
-  );
+  const alternates = hasZhLoc ? buildBilingualAlternates(gamePath, locale) : { canonical: enUrl };
   const ogImage = absoluteMediaUrl(game.coverUrl, siteUrl);
 
   const keywords = [
@@ -145,14 +150,15 @@ export async function generateMetadata({
     description,
     keywords,
     alternates,
+    ...(locale === 'zh' && !hasZhLoc ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       type: 'website',
       url: alternates.canonical,
       siteName: dict.brandName,
       title: pageTitle,
       description,
-      locale: locale === 'zh' ? 'zh_CN' : 'en_US',
-      alternateLocale: [locale === 'zh' ? 'en_US' : 'zh_CN'],
+      locale: locale === 'zh' && hasZhLoc ? 'zh_CN' : 'en_US',
+      ...(hasZhLoc ? { alternateLocale: [locale === 'zh' ? 'en_US' : 'zh_CN'] } : {}),
       images: [
         {
           url: ogImage,
@@ -193,8 +199,12 @@ export default async function GameDetailPage({
 
   const game = data.game;
   const loc = localizeGame(game, locale);
+  const hasZhLoc = hasChineseGameLocalization(game);
   const imgUrl = absoluteMediaUrl(game.coverUrl, siteUrl);
   const gameUrl = `${siteUrl}${localizeHref(`/games/${encodeURIComponent(game.slug)}`, locale)}`;
+  const canonicalGameUrl = hasZhLoc
+    ? gameUrl
+    : `${siteUrl}/games/${encodeURIComponent(game.slug)}`;
   const homeUrl =
     localizeHref('/', locale) === '/' ? siteUrl : `${siteUrl}${localizeHref('/', locale)}`;
 
@@ -206,7 +216,7 @@ export default async function GameDetailPage({
     name: loc.title,
     ...(game.titleEn && game.titleEn !== loc.title ? { alternateName: game.titleEn } : {}),
     description: loc.description || loc.tagline,
-    url: gameUrl,
+    url: canonicalGameUrl,
     image: imgUrl,
     genre: loc.categoryName || 'Web Game',
     gamePlatform: game.mobileFriendly
@@ -216,7 +226,7 @@ export default async function GameDetailPage({
     operatingSystem: 'Any',
     browserRequirements: 'Requires HTML5 / WebGL capable modern browser',
     isAccessibleForFree: true,
-    inLanguage: ['en', 'zh-CN'],
+    inLanguage: hasZhLoc ? ['en', 'zh-CN'] : ['en'],
     playMode: 'SinglePlayer',
     author: {
       '@type': 'Organization',

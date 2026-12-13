@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 import type { Category, GameListResponse } from '@/lib/types';
-import { localizeHref } from '@/lib/i18n/config';
+import { hasChineseGameLocalization, localizeHref } from '@/lib/i18n/config';
 import { getApiInternalUrl, getSiteUrl } from '@/lib/i18n/server';
 import { COLLECTIONS } from '@/lib/collections';
 import { PORTAL_REVALIDATE_SECONDS } from '@/lib/seo';
@@ -126,15 +126,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       for (const game of data.items) {
         if (game.status === 'published') {
           const gamePath = `/games/${encodeURIComponent(game.slug)}`;
-          entries.push(
-            ...buildBilingualEntries(
-              `${siteUrl}${gamePath}`,
-              `${siteUrl}${localizeHref(gamePath, 'zh')}`,
-              new Date(game.updatedAt || game.createdAt || now),
-              'weekly',
-              game.featured ? 0.9 : 0.8,
-            ),
-          );
+          const lastModified = new Date(game.updatedAt || game.createdAt || now);
+          const priority = game.featured ? 0.9 : 0.8;
+          if (hasChineseGameLocalization(game)) {
+            entries.push(
+              ...buildBilingualEntries(
+                `${siteUrl}${gamePath}`,
+                `${siteUrl}${localizeHref(gamePath, 'zh')}`,
+                lastModified,
+                'weekly',
+                priority,
+              ),
+            );
+          } else {
+            entries.push({
+              url: `${siteUrl}${gamePath}`,
+              lastModified,
+              changeFrequency: 'weekly',
+              priority,
+            });
+          }
         }
       }
       page++;

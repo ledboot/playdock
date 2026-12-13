@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { Category, Game, GameListResponse } from '@/lib/types';
+import { hasChineseGameLocalization } from '@/lib/i18n/config';
 import { getApiInternalUrl, getSiteUrl } from '@/lib/i18n/server';
 import { PORTAL_REVALIDATE_SECONDS } from '@/lib/seo';
 
@@ -74,7 +75,9 @@ export async function GET() {
 
     lines.push(`### ${titleEn}${g.title && g.title !== titleEn ? ` (${g.title})` : ''}`);
     lines.push(`- URL: ${gameUrl}`);
-    lines.push(`- URL (ZH): ${siteUrl}/zh/games/${slugEnc}`);
+    if (hasChineseGameLocalization(g)) {
+      lines.push(`- URL (ZH): ${siteUrl}/zh/games/${slugEnc}`);
+    }
     lines.push(`- Category: ${catEn}`);
     lines.push(`- Developer: ${g.developer}`);
     lines.push(`- Inputs: ${(g.inputModes || []).join(', ') || 'keyboard, mouse'}`);

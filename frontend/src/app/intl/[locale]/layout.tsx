@@ -6,7 +6,11 @@ import { fontBody, fontDisplay, fontMono } from '@/lib/fonts';
 import { getSiteUrl } from '@/lib/i18n/server';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fetchSiteSettingsServer, slimSiteSettingsForClient } from '@/lib/seo';
-import { AUTOMATED_BOT_UA_SOURCE, normalizeGtmContainerId } from '@/lib/public-routes';
+import {
+  AUTOMATED_BOT_UA_SOURCE,
+  CONSENT_STORAGE_KEY,
+  normalizeGtmContainerId,
+} from '@/lib/public-routes';
 import { LanguageProvider } from '@/components/i18n/LanguageProvider';
 import { ThirdPartyScripts } from '@/components/monetization/ThirdPartyScripts';
 import { CookieConsentBanner } from '@/components/portal/CookieConsentBanner';
@@ -118,6 +122,7 @@ export default async function PortalLocaleLayout({
   const siteSettings = await fetchSiteSettingsServer();
   const gtmId = normalizeGtmContainerId(siteSettings.gtmContainerId);
   const showGtm = gtmId !== '';
+  const adsenseClient = siteSettings.adsenseEnabled ? siteSettings.adsenseClientId.trim() : '';
 
   return (
     <html
@@ -132,6 +137,20 @@ export default async function PortalLocaleLayout({
               __html: `(function(w,d,s,l,i){w[l]=w[l]||[];w.gtag=w.gtag||function(){w[l].push(arguments);};w.gtag('js',new Date());var n=w.navigator||{},ua=(n.userAgent||'').trim();if(n.webdriver||!ua||ua==='Mozilla/5.0'||/${AUTOMATED_BOT_UA_SOURCE}/i.test(ua)){w.__playdockIsBot=true;return;}w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s);j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${gtmId}');`,
             }}
           />
+        )}
+        {adsenseClient && (
+          <>
+            <script
+              dangerouslySetInnerHTML={{
+                __html: `(function(w){try{w.adsbygoogle=w.adsbygoogle||[];if(w.localStorage.getItem('${CONSENT_STORAGE_KEY}')==='essential'){w.adsbygoogle.requestNonPersonalizedAds=1;}}catch(e){}})(window);`,
+              }}
+            />
+            <script
+              async
+              src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(adsenseClient)}`}
+              crossOrigin="anonymous"
+            />
+          </>
         )}
         <link rel="preconnect" href="https://img.gamedistribution.com" crossOrigin="anonymous" />
         <link rel="preconnect" href="https://html5.gamedistribution.com" crossOrigin="anonymous" />

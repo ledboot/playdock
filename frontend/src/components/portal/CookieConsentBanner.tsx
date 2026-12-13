@@ -13,7 +13,7 @@ import {
 
 export function CookieConsentBanner() {
   const pathname = usePathname();
-  const { locale } = useI18n();
+  const { locale, localizePath } = useI18n();
   const isZh = locale === 'zh';
   const [visible, setVisible] = useState(false);
 
@@ -65,7 +65,10 @@ export function CookieConsentBanner() {
             {isZh
               ? '游舱 PlayDock 使用本地存储保存收藏/最近游玩记录，并通过 Cookie 改善统计分析与 AdSense 广告体验。'
               : 'PlayDock uses local storage for your saved favorites and cookies for analytics and Google AdSense support.'}{' '}
-            <Link href="/privacy" className="font-semibold text-primary underline underline-offset-2">
+            <Link
+              href={localizePath('/privacy')}
+              className="font-semibold text-primary underline underline-offset-2"
+            >
               {isZh ? '查看隐私政策' : 'Privacy Policy'}
             </Link>
           </p>

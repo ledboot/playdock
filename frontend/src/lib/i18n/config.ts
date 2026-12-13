@@ -3,6 +3,17 @@ import type { Category, Game } from '@/lib/types';
 export type Locale = 'zh' | 'en';
 
 export const LOCALE_COOKIE = 'playdock_lang';
+const CJK_CHAR_RE = /[\u4e00-\u9fff]/;
+
+/**
+ * Returns true only when a game record carries genuine Simplified Chinese copy
+ * (as opposed to an untranslated English GameDistribution import).
+ */
+export function hasChineseGameLocalization(
+  game: Pick<Game, 'title' | 'description'>,
+): boolean {
+  return CJK_CHAR_RE.test(game.title || '') || CJK_CHAR_RE.test(game.description || '');
+}
 
 export function normalizeLocale(raw: string | null | undefined): Locale | null {
   if (!raw) return null;

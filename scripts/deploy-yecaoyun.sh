@@ -147,6 +147,9 @@ fi
 
 log "Running post-deploy HTTP smoke checks..."
 if docker ps --format '{{.Names}}' | grep -qx '1Panel-openresty-Ha5B'; then
+  http_ads_headers="$(curl -sSI --resolve playdock.top:80:127.0.0.1 http://playdock.top/ads.txt)"
+  printf '%s\n' "$http_ads_headers" | grep -qiE '^HTTP/[0-9.]+ 301'
+  printf '%s\n' "$http_ads_headers" | grep -qiE '^Location:[[:space:]]*https://playdock\.top/ads\.txt'
   curl -kfsSI --resolve playdock.top:443:127.0.0.1 https://playdock.top/favicon.ico >/dev/null
   curl -kfsSI --resolve playdock.top:443:127.0.0.1 https://playdock.top/icon.svg >/dev/null
   curl -kfsS --resolve playdock.top:443:127.0.0.1 https://playdock.top/api/health >/dev/null

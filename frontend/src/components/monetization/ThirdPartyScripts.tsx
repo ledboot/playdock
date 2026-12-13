@@ -2,16 +2,16 @@
 
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
-import Script from 'next/script';
 import type { SiteSettings } from '@/lib/types';
 import {
+  CONSENT_CHANGE_EVENT,
+  CONSENT_STORAGE_KEY,
   isAutomatedBotClient,
   isPublicPortalPathname,
   normalizeGtmContainerId,
 } from '@/lib/public-routes';
 
-export const CONSENT_STORAGE_KEY = 'playdock_consent_v1';
-export const CONSENT_CHANGE_EVENT = 'playdock-consent-change';
+export { CONSENT_CHANGE_EVENT, CONSENT_STORAGE_KEY };
 
 declare global {
   interface Window {
@@ -38,7 +38,6 @@ export function ThirdPartyScripts({ settings }: { settings: SiteSettings }) {
   const isPublicRoute = isPublicPortalPathname(pathname);
   const prevPathRef = useRef<string | null>(null);
 
-  const adsenseClient = settings.adsenseEnabled ? settings.adsenseClientId.trim() : '';
   const gtmId = normalizeGtmContainerId(settings.gtmContainerId);
 
   useEffect(() => {
@@ -79,17 +78,5 @@ export function ThirdPartyScripts({ settings }: { settings: SiteSettings }) {
     return null;
   }
 
-  return (
-    <>
-      {adsenseClient && (
-        <Script
-          id="playdock-adsense"
-          async
-          strategy="afterInteractive"
-          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(adsenseClient)}`}
-          crossOrigin="anonymous"
-        />
-      )}
-    </>
-  );
+  return null;
 }

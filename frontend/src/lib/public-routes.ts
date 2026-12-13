@@ -1,5 +1,8 @@
 import { stripLocalePrefix } from '@/lib/i18n/config';
 
+export const CONSENT_STORAGE_KEY = 'playdock_consent_v1';
+export const CONSENT_CHANGE_EVENT = 'playdock-consent-change';
+
 const EXACT_PUBLIC_PATHS = new Set([
   '/',
   '/christmas-games',
