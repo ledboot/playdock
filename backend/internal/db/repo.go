@@ -190,6 +190,7 @@ const gameSelectCols = `
 	g.status, g.featured, g.sort_order, g.play_count, g.rating_sum, g.rating_count,
 	g.health_status, g.health_detail, g.last_checked_at,
 	COALESCE((SELECT COUNT(*)::INT FROM game_reports r WHERE r.game_id = g.id AND r.status = 'open'), 0) AS open_reports_count,
+	g.trend_keywords, g.external_trend_score, g.trend_reason, g.trend_pinned, g.banner_rank, g.banner_last_shown_at,
 	g.published_at, g.created_at, g.updated_at
 `
 
@@ -205,6 +206,7 @@ func (s *Store) scanGame(row pgx.Row) (*models.Game, error) {
 		&g.Status, &g.Featured, &g.SortOrder, &g.PlayCount, &ratingSum, &g.RatingCount,
 		&g.HealthStatus, &g.HealthDetail, &g.LastCheckedAt,
 		&g.OpenReportsCount,
+		&g.TrendKeywords, &g.ExternalTrendScore, &g.TrendReason, &g.TrendPinned, &g.BannerRank, &g.BannerLastShownAt,
 		&g.PublishedAt, &g.CreatedAt, &g.UpdatedAt,
 	)
 	if err != nil {
@@ -218,6 +220,9 @@ func (s *Store) scanGame(row pgx.Row) (*models.Game, error) {
 	}
 	if g.InputModes == nil {
 		g.InputModes = []string{}
+	}
+	if g.TrendKeywords == nil {
+		g.TrendKeywords = []string{}
 	}
 	if g.RatingCount > 0 {
 		g.RatingAvg = math.Round((float64(ratingSum)/float64(g.RatingCount))*10) / 10
@@ -289,6 +294,8 @@ func (s *Store) ListGames(ctx context.Context, q models.GameListQuery) (*models.
 
 	orderBy := "g.featured DESC, g.sort_order DESC, g.play_count DESC, g.id DESC"
 	switch q.Sort {
+	case "banner":
+		orderBy = "CASE WHEN g.banner_rank > 0 THEN 0 ELSE 1 END ASC, g.banner_rank ASC, g.trend_pinned DESC, g.external_trend_score DESC, g.sort_order DESC, g.id DESC"
 	case "newest":
 		orderBy = "COALESCE(g.published_at, g.created_at) DESC, g.id DESC"
 	case "rating":
@@ -738,6 +745,37 @@ func (s *Store) UpdateGameFeatured(ctx context.Context, id int64, featured bool,
 	action := "取消首页精选"
 	if featured {
 		action = "设为首页精选"
+	}
+	_ = s.AddAuditLog(ctx, actor, action, "game", updated.Title, action)
+	return updated, nil
+}
+
+func (s *Store) UpdateGameTrendPin(ctx context.Context, id int64, pinned bool, actor string) (*models.Game, error) {
+	existing, err := s.GetGameByID(ctx, id)
+	if err != nil || existing == nil {
+		return nil, err
+	}
+	if pinned {
+		_, err = s.Pool.Exec(ctx,
+			`UPDATE games SET trend_pinned = TRUE, featured = TRUE, updated_at = NOW() WHERE id = $1`,
+			id,
+		)
+	} else {
+		_, err = s.Pool.Exec(ctx,
+			`UPDATE games SET trend_pinned = FALSE, updated_at = NOW() WHERE id = $1`,
+			id,
+		)
+	}
+	if err != nil {
+		return nil, err
+	}
+	updated, err := s.GetGameByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	action := "取消 Banner 趋势锁定"
+	if pinned {
+		action = "锁定首页 Banner 席位"
 	}
 	_ = s.AddAuditLog(ctx, actor, action, "game", updated.Title, action)
 	return updated, nil

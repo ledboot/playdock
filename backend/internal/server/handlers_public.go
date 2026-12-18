@@ -42,7 +42,7 @@ func (a *API) handleFeaturedGames(w http.ResponseWriter, r *http.Request) {
 	res, err := a.store.ListGames(r.Context(), models.GameListQuery{
 		Status:   "published",
 		Featured: &featured,
-		Sort:     "popular",
+		Sort:     "banner",
 		Page:     1,
 		PageSize: 6,
 	})

@@ -26,6 +26,7 @@ func main() {
 	defer store.Close()
 
 	api := server.NewAPI(cfg, store)
+	api.StartBackgroundWorkers(ctx)
 	apiServer := &http.Server{
 		Addr:              ":" + cfg.APIPort,
 		Handler:           api.Handler(),

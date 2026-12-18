@@ -70,6 +70,12 @@ export interface Game {
   healthDetail: string;
   lastCheckedAt: string | null;
   openReportsCount: number;
+  trendKeywords?: string[];
+  externalTrendScore?: number;
+  trendReason?: string;
+  trendPinned?: boolean;
+  bannerRank?: number;
+  bannerLastShownAt?: string | null;
   publishedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -286,4 +292,93 @@ export interface IndexNowPingResult {
   endpoint: string;
   statusCode: number;
   message: string;
+}
+
+export interface TrendSettings {
+  enabled: boolean;
+  intervalHours: number;
+  geos: string[];
+  enableGoogleRss: boolean;
+  enableGoogleAutocomplete: boolean;
+  enableBigQuery: boolean;
+  bigqueryProjectId: string;
+  bigqueryCredentialsJson?: string;
+  hasBigQueryCredentials: boolean;
+  clearBigQueryCredentials?: boolean;
+  enableSerpApi: boolean;
+  serpApiKey?: string;
+  hasSerpApiKey: boolean;
+  clearSerpApiKey?: boolean;
+  autoDiscoverMode: 'off' | 'draft' | 'publish';
+  maxDiscoverPerRun: number;
+  maxPublishedCap: number;
+  minOriginalsInBanner: number;
+  maxPerCategoryInBanner: number;
+  cooldownDays: number;
+  updatedAt?: string;
+}
+
+export interface TrendSignal {
+  term: string;
+  displayTerm: string;
+  source: string;
+  score: number;
+  velocity: number;
+  traffic?: string;
+  geo?: string;
+  observedAt: string;
+}
+
+export interface TrendBannerPick {
+  rank: number;
+  gameId: number;
+  slug: string;
+  title: string;
+  titleEn: string;
+  categorySlug: string;
+  sourceType: string;
+  pinned: boolean;
+  score: number;
+  reason: string;
+}
+
+export interface TrendDiscoveredItem {
+  gameId: number;
+  slug: string;
+  title: string;
+  categorySlug: string;
+  action: 'reactivated_draft' | 'reactivated_published' | 'imported_draft' | 'imported_published';
+  matchedTerm: string;
+  source: 'archive' | 'gamedistribution';
+}
+
+export interface TrendRunDetails {
+  topSignals: TrendSignal[];
+  bannerPicks: TrendBannerPick[];
+  discovered: TrendDiscoveredItem[];
+  providerErrors?: Record<string, string>;
+}
+
+export interface TrendRun {
+  id: number;
+  triggerType: string;
+  actor: string;
+  status: string;
+  providersUsed: string[];
+  signalCount: number;
+  bannerUpdated: number;
+  discoveredCount: number;
+  summary: string;
+  details: TrendRunDetails;
+  startedAt: string;
+  finishedAt: string;
+}
+
+export interface TrendOverview {
+  settings: TrendSettings;
+  bannerGames: Game[];
+  draftCandidates: Game[];
+  recentRuns: TrendRun[];
+  isRunning: boolean;
+  nextScheduledAt: string | null;
 }

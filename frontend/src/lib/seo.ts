@@ -166,6 +166,7 @@ export function slimGameForCard(game: Game, opts?: { keepTagline?: boolean }): G
     healthDetail: '',
     lastCheckedAt: null,
     openReportsCount: game.openReportsCount,
+    ...(keepTagline && game.trendReason ? { trendReason: game.trendReason } : {}),
     publishedAt: null,
     createdAt: '',
     updatedAt: '',

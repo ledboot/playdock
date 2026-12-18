@@ -63,8 +63,17 @@ import { AuditLogList } from '@/components/admin/AuditLogList';
 import { GameDistributionPanel } from '@/components/admin/GameDistributionPanel';
 import { GrowthMonetizationPanel } from '@/components/admin/GrowthMonetizationPanel';
 import { SecuritySettingsPanel } from '@/components/admin/SecuritySettingsPanel';
+import { TrendsBannerPanel } from '@/components/admin/TrendsBannerPanel';
 
-type AdminTab = 'games' | 'gamedist' | 'growth' | 'security' | 'reports' | 'categories' | 'logs';
+type AdminTab =
+  | 'games'
+  | 'gamedist'
+  | 'growth'
+  | 'trends'
+  | 'security'
+  | 'reports'
+  | 'categories'
+  | 'logs';
 type InventoryViewMode = 'table' | 'grid';
 
 interface NavChannelItem {
@@ -350,8 +359,16 @@ export function AdminConsoleClient({ adminSlug }: { adminSlug: string }) {
             accentColor: '#22C55E',
           },
           {
-            id: 'reports',
+            id: 'trends',
             code: '05',
+            label: isZh ? 'Google 趋势 Banner' : 'Trend Banner',
+            shortLabel: isZh ? '趋势' : 'Trends',
+            icon: Sparkles,
+            accentColor: '#FFB020',
+          },
+          {
+            id: 'reports',
+            code: '06',
             label: dict.admin.tabReports,
             shortLabel: isZh ? '工单' : 'Reports',
             icon: Flag,
@@ -367,7 +384,7 @@ export function AdminConsoleClient({ adminSlug }: { adminSlug: string }) {
         items: [
           {
             id: 'security',
-            code: '06',
+            code: '07',
             label: isZh ? '后台安全入口' : 'Security & Path',
             shortLabel: isZh ? '安全' : 'Security',
             icon: KeyRound,
@@ -375,7 +392,7 @@ export function AdminConsoleClient({ adminSlug }: { adminSlug: string }) {
           },
           {
             id: 'logs',
-            code: '07',
+            code: '08',
             label: dict.admin.tabLogs,
             shortLabel: isZh ? '审计' : 'Audit',
             icon: ClipboardList,
@@ -417,6 +434,12 @@ export function AdminConsoleClient({ adminSlug }: { adminSlug: string }) {
       subtitle: isZh
         ? '统一配置 Search Console、IndexNow、GTM 与 Google AdSense，保存即刻全站生效。'
         : 'Configure Search Console, IndexNow, GTM, and AdSense slots live in PostgreSQL.',
+    },
+    trends: {
+      title: isZh ? 'Google 趋势 Banner 与 H5 新游发现' : 'Google Trends Banner & H5 Discovery',
+      subtitle: isZh
+        ? '依据 Google 搜索外部热度周期轮换主页 6 席 Banner，并自动发掘合规 Web H5 新游进草稿池。'
+        : 'Rotate the 6 homepage banner slots via external Google Trends and auto-discover safe Web H5 games.',
     },
     reports: {
       title: dict.admin.titleReports,
@@ -2261,6 +2284,7 @@ export function AdminConsoleClient({ adminSlug }: { adminSlug: string }) {
 
           {activeTab === 'gamedist' && <GameDistributionPanel onSynced={loadDashboard} />}
           {activeTab === 'growth' && <GrowthMonetizationPanel stats={stats} />}
+          {activeTab === 'trends' && <TrendsBannerPanel onUpdated={loadDashboard} />}
           {activeTab === 'security' && <SecuritySettingsPanel currentSlug={adminSlug} />}
           {activeTab === 'reports' && (
             <BrokenReportsPanel reports={reports} onRefresh={loadDashboard} />

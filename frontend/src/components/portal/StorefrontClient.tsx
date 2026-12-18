@@ -831,6 +831,16 @@ export function StorefrontClient({
                           </span>
                         )}
 
+                        {primaryHero.trendReason && (
+                          <span
+                            title={primaryHero.trendReason}
+                            className="hidden items-center gap-1 rounded-md bg-amber/20 px-2.5 py-0.5 text-[11px] font-semibold text-amber ring-1 ring-amber/35 backdrop-blur-md sm:inline-flex sm:py-1 sm:text-xs"
+                          >
+                            <DockIcon name="trending" className="h-3 w-3" />
+                            <span>{isZh ? 'Google 热度推荐' : 'Google Trend'}</span>
+                          </span>
+                        )}
+
                         {primaryHero.inputModes?.length > 0 && (
                           <span className="hidden items-center gap-1.5 rounded-md bg-black/45 px-2.5 py-1 text-white/75 ring-1 ring-white/10 backdrop-blur-md md:inline-flex">
                             {primaryHero.inputModes.slice(0, 3).map((m) => {

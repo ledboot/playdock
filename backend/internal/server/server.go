@@ -15,6 +15,7 @@ import (
 	"github.com/playdock/game-hub-backend/internal/db"
 	"github.com/playdock/game-hub-backend/internal/gamedist"
 	"github.com/playdock/game-hub-backend/internal/healthcheck"
+	"github.com/playdock/game-hub-backend/internal/trends"
 )
 
 type ctxKey string
@@ -22,26 +23,36 @@ type ctxKey string
 const adminCtxKey ctxKey = "admin_username"
 
 type API struct {
-	cfg      config.Config
-	store    *db.Store
-	checker  *healthcheck.Checker
-	gdClient *gamedist.Client
-	mux      *http.ServeMux
+	cfg          config.Config
+	store        *db.Store
+	checker      *healthcheck.Checker
+	gdClient     *gamedist.Client
+	trendsEngine *trends.Engine
+	mux          *http.ServeMux
 }
 
 func NewAPI(cfg config.Config, store *db.Store) *API {
 	_ = os.MkdirAll(cfg.UploadedGamesDir, 0o755)
 	_ = os.MkdirAll(cfg.UploadedCoversDir, 0o755)
 
+	checker := healthcheck.NewChecker(cfg.UploadedGamesDir, filepath.Join(cfg.BuiltinAssetsDir, "hosted-games"))
+	gdClient := gamedist.NewClient()
 	a := &API{
-		cfg:      cfg,
-		store:    store,
-		checker:  healthcheck.NewChecker(cfg.UploadedGamesDir, filepath.Join(cfg.BuiltinAssetsDir, "hosted-games")),
-		gdClient: gamedist.NewClient(),
-		mux:      http.NewServeMux(),
+		cfg:          cfg,
+		store:        store,
+		checker:      checker,
+		gdClient:     gdClient,
+		trendsEngine: trends.NewEngine(store, gdClient, checker),
+		mux:          http.NewServeMux(),
 	}
 	a.registerRoutes()
 	return a
+}
+
+func (a *API) StartBackgroundWorkers(ctx context.Context) {
+	if a.trendsEngine != nil {
+		go a.trendsEngine.StartScheduler(ctx)
+	}
 }
 
 func (a *API) Handler() http.Handler {
@@ -99,8 +110,14 @@ func (a *API) registerRoutes() {
 	a.mux.Handle("PUT /api/admin/games/{id}", a.requireAdmin(http.HandlerFunc(a.handleAdminUpdateGame)))
 	a.mux.Handle("PATCH /api/admin/games/{id}/status", a.requireAdmin(http.HandlerFunc(a.handleAdminPatchGameStatus)))
 	a.mux.Handle("PATCH /api/admin/games/{id}/featured", a.requireAdmin(http.HandlerFunc(a.handleAdminPatchGameFeatured)))
+	a.mux.Handle("PATCH /api/admin/games/{id}/trend-pin", a.requireAdmin(http.HandlerFunc(a.handleAdminPatchGameTrendPin)))
 	a.mux.Handle("POST /api/admin/games/{id}/check-health", a.requireAdmin(http.HandlerFunc(a.handleAdminCheckGameHealth)))
 	a.mux.Handle("DELETE /api/admin/games/{id}", a.requireAdmin(http.HandlerFunc(a.handleAdminDeleteGame)))
+
+	// Google Trends Banner & Auto-Discovery
+	a.mux.Handle("GET /api/admin/trends/overview", a.requireAdmin(http.HandlerFunc(a.handleAdminGetTrendsOverview)))
+	a.mux.Handle("PUT /api/admin/trends/settings", a.requireAdmin(http.HandlerFunc(a.handleAdminUpdateTrendSettings)))
+	a.mux.Handle("POST /api/admin/trends/run", a.requireAdmin(http.HandlerFunc(a.handleAdminRunTrends)))
 
 	// Admin Uploads & Cover Gen
 	a.mux.Handle("POST /api/admin/upload/game-bundle", a.requireAdmin(http.HandlerFunc(a.handleAdminUploadBundle)))

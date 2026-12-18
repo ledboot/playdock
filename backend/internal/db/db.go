@@ -61,6 +61,10 @@ func Connect(ctx context.Context, cfg config.Config) (*Store, error) {
 		pool.Close()
 		return nil, fmt.Errorf("初始化站点 SEO/变现配置失败: %w", err)
 	}
+	if err := s.ensureDefaultTrendSettings(ctx); err != nil {
+		pool.Close()
+		return nil, fmt.Errorf("初始化 Google 趋势配置失败: %w", err)
+	}
 	if err := s.seedDefaults(ctx, cfg); err != nil {
 		pool.Close()
 		return nil, fmt.Errorf("初始化种子数据失败: %w", err)
@@ -184,6 +188,37 @@ func (s *Store) migrate(ctx context.Context) error {
 		updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 	);
 	ALTER TABLE site_settings ADD COLUMN IF NOT EXISTS admin_path TEXT NOT NULL DEFAULT '';
+
+	ALTER TABLE games ADD COLUMN IF NOT EXISTS trend_keywords TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
+	ALTER TABLE games ADD COLUMN IF NOT EXISTS external_trend_score DOUBLE PRECISION NOT NULL DEFAULT 0;
+	ALTER TABLE games ADD COLUMN IF NOT EXISTS trend_reason TEXT NOT NULL DEFAULT '';
+	ALTER TABLE games ADD COLUMN IF NOT EXISTS trend_pinned BOOLEAN NOT NULL DEFAULT FALSE;
+	ALTER TABLE games ADD COLUMN IF NOT EXISTS banner_rank INT NOT NULL DEFAULT 0;
+	ALTER TABLE games ADD COLUMN IF NOT EXISTS banner_last_shown_at TIMESTAMPTZ;
+	ALTER TABLE games ADD COLUMN IF NOT EXISTS banner_streak_days INT NOT NULL DEFAULT 0;
+	CREATE INDEX IF NOT EXISTS idx_games_banner_rank ON games(banner_rank) WHERE banner_rank > 0;
+
+	CREATE TABLE IF NOT EXISTS trend_settings (
+		id INT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+		payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+		updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+	);
+
+	CREATE TABLE IF NOT EXISTS trend_runs (
+		id BIGSERIAL PRIMARY KEY,
+		trigger_type TEXT NOT NULL DEFAULT 'scheduled',
+		actor TEXT NOT NULL DEFAULT 'system',
+		status TEXT NOT NULL DEFAULT 'ok',
+		providers_used TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+		signal_count INT NOT NULL DEFAULT 0,
+		banner_updated INT NOT NULL DEFAULT 0,
+		discovered_count INT NOT NULL DEFAULT 0,
+		summary TEXT NOT NULL DEFAULT '',
+		details JSONB NOT NULL DEFAULT '{}'::jsonb,
+		started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		finished_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+	);
+	CREATE INDEX IF NOT EXISTS idx_trend_runs_started ON trend_runs(started_at DESC);
 	`
 	_, err := s.Pool.Exec(ctx, schema)
 	return err

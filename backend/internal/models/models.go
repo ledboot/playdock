@@ -27,49 +27,55 @@ type CategoryInput struct {
 }
 
 type Game struct {
-	ID               int64      `json:"id"`
-	Title            string     `json:"title"`
-	TitleEn          string     `json:"titleEn"`
-	Slug             string     `json:"slug"`
-	Tagline          string     `json:"tagline"`
-	TaglineEn        string     `json:"taglineEn"`
-	Description      string     `json:"description"`
-	DescriptionEn    string     `json:"descriptionEn"`
-	ControlsHint     string     `json:"controlsHint"`
-	ControlsHintEn   string     `json:"controlsHintEn"`
-	Developer        string     `json:"developer"`
-	Version          string     `json:"version"`
-	CategoryID       *int64     `json:"categoryId"`
-	CategoryName     *string    `json:"categoryName"`
-	CategoryNameEn   *string    `json:"categoryNameEn"`
-	CategorySlug     *string    `json:"categorySlug"`
-	CategoryAccent   *string    `json:"categoryAccent"`
-	Tags             []string   `json:"tags"`
-	TagsEn           []string   `json:"tagsEn"`
-	CoverURL         string     `json:"coverUrl"`
-	SourceType       string     `json:"sourceType"` // hosted | external
-	Provider         string     `json:"provider"`   // local | external | gamedistribution
-	ExternalID       string     `json:"externalId"`
-	PlayURL          string     `json:"playUrl"`
-	SandboxURL       string     `json:"sandboxUrl"` // Resolved isolated origin URL for iframe
-	BundleDir        *string    `json:"bundleDir"`
-	AspectRatio      string     `json:"aspectRatio"`
-	InputModes       []string   `json:"inputModes"`     // keyboard, mouse, touch, gamepad
-	MobileFriendly   bool       `json:"mobileFriendly"` // P0 mobile filter
-	Orientation      string     `json:"orientation"`    // landscape | portrait | any
-	Status           string     `json:"status"`         // draft | published | archived
-	Featured         bool       `json:"featured"`
-	SortOrder        int        `json:"sortOrder"`
-	PlayCount        int64      `json:"playCount"`
-	RatingAvg        float64    `json:"ratingAvg"`
-	RatingCount      int64      `json:"ratingCount"`
-	HealthStatus     string     `json:"healthStatus"` // unchecked | ok | blocked | error
-	HealthDetail     string     `json:"healthDetail"`
-	LastCheckedAt    *time.Time `json:"lastCheckedAt"`
-	OpenReportsCount int        `json:"openReportsCount"`
-	PublishedAt      *time.Time `json:"publishedAt"`
-	CreatedAt        time.Time  `json:"createdAt"`
-	UpdatedAt        time.Time  `json:"updatedAt"`
+	ID                 int64      `json:"id"`
+	Title              string     `json:"title"`
+	TitleEn            string     `json:"titleEn"`
+	Slug               string     `json:"slug"`
+	Tagline            string     `json:"tagline"`
+	TaglineEn          string     `json:"taglineEn"`
+	Description        string     `json:"description"`
+	DescriptionEn      string     `json:"descriptionEn"`
+	ControlsHint       string     `json:"controlsHint"`
+	ControlsHintEn     string     `json:"controlsHintEn"`
+	Developer          string     `json:"developer"`
+	Version            string     `json:"version"`
+	CategoryID         *int64     `json:"categoryId"`
+	CategoryName       *string    `json:"categoryName"`
+	CategoryNameEn     *string    `json:"categoryNameEn"`
+	CategorySlug       *string    `json:"categorySlug"`
+	CategoryAccent     *string    `json:"categoryAccent"`
+	Tags               []string   `json:"tags"`
+	TagsEn             []string   `json:"tagsEn"`
+	CoverURL           string     `json:"coverUrl"`
+	SourceType         string     `json:"sourceType"` // hosted | external
+	Provider           string     `json:"provider"`   // local | external | gamedistribution
+	ExternalID         string     `json:"externalId"`
+	PlayURL            string     `json:"playUrl"`
+	SandboxURL         string     `json:"sandboxUrl"` // Resolved isolated origin URL for iframe
+	BundleDir          *string    `json:"bundleDir"`
+	AspectRatio        string     `json:"aspectRatio"`
+	InputModes         []string   `json:"inputModes"`     // keyboard, mouse, touch, gamepad
+	MobileFriendly     bool       `json:"mobileFriendly"` // P0 mobile filter
+	Orientation        string     `json:"orientation"`    // landscape | portrait | any
+	Status             string     `json:"status"`         // draft | published | archived
+	Featured           bool       `json:"featured"`
+	SortOrder          int        `json:"sortOrder"`
+	PlayCount          int64      `json:"playCount"`
+	RatingAvg          float64    `json:"ratingAvg"`
+	RatingCount        int64      `json:"ratingCount"`
+	HealthStatus       string     `json:"healthStatus"` // unchecked | ok | blocked | error
+	HealthDetail       string     `json:"healthDetail"`
+	LastCheckedAt      *time.Time `json:"lastCheckedAt"`
+	OpenReportsCount   int        `json:"openReportsCount"`
+	TrendKeywords      []string   `json:"trendKeywords"`
+	ExternalTrendScore float64    `json:"externalTrendScore"`
+	TrendReason        string     `json:"trendReason"`
+	TrendPinned        bool       `json:"trendPinned"`
+	BannerRank         int        `json:"bannerRank"`
+	BannerLastShownAt  *time.Time `json:"bannerLastShownAt"`
+	PublishedAt        *time.Time `json:"publishedAt"`
+	CreatedAt          time.Time  `json:"createdAt"`
+	UpdatedAt          time.Time  `json:"updatedAt"`
 }
 
 type GameInput struct {
@@ -294,4 +300,93 @@ type IndexNowPingResult struct {
 type AdminSecuritySettings struct {
 	AdminPath string    `json:"adminPath"`
 	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+type TrendSettings struct {
+	Enabled                  bool      `json:"enabled"`
+	IntervalHours            int       `json:"intervalHours"`
+	Geos                     []string  `json:"geos"`
+	EnableGoogleRSS          bool      `json:"enableGoogleRss"`
+	EnableGoogleAutocomplete bool      `json:"enableGoogleAutocomplete"`
+	EnableBigQuery           bool      `json:"enableBigQuery"`
+	BigQueryProjectID        string    `json:"bigqueryProjectId"`
+	BigQueryCredentialsJSON  string    `json:"bigqueryCredentialsJson,omitempty"`
+	HasBigQueryCredentials   bool      `json:"hasBigQueryCredentials"`
+	ClearBigQueryCredentials bool      `json:"clearBigQueryCredentials,omitempty"`
+	EnableSerpAPI            bool      `json:"enableSerpApi"`
+	SerpAPIKey               string    `json:"serpApiKey,omitempty"`
+	HasSerpAPIKey            bool      `json:"hasSerpApiKey"`
+	ClearSerpAPIKey          bool      `json:"clearSerpApiKey,omitempty"`
+	AutoDiscoverMode         string    `json:"autoDiscoverMode"` // off | draft | publish
+	MaxDiscoverPerRun        int       `json:"maxDiscoverPerRun"`
+	MaxPublishedCap          int       `json:"maxPublishedCap"`
+	MinOriginalsInBanner     int       `json:"minOriginalsInBanner"`
+	MaxPerCategoryInBanner   int       `json:"maxPerCategoryInBanner"`
+	CooldownDays             int       `json:"cooldownDays"`
+	UpdatedAt                time.Time `json:"updatedAt"`
+}
+
+type TrendSignal struct {
+	Term        string    `json:"term"`
+	DisplayTerm string    `json:"displayTerm"`
+	Source      string    `json:"source"`
+	Score       float64   `json:"score"`
+	Velocity    float64   `json:"velocity"`
+	Traffic     string    `json:"traffic,omitempty"`
+	Geo         string    `json:"geo,omitempty"`
+	ObservedAt  time.Time `json:"observedAt"`
+}
+
+type TrendBannerPick struct {
+	Rank         int     `json:"rank"`
+	GameID       int64   `json:"gameId"`
+	Slug         string  `json:"slug"`
+	Title        string  `json:"title"`
+	TitleEn      string  `json:"titleEn"`
+	CategorySlug string  `json:"categorySlug"`
+	SourceType   string  `json:"sourceType"`
+	Pinned       bool    `json:"pinned"`
+	Score        float64 `json:"score"`
+	Reason       string  `json:"reason"`
+}
+
+type TrendDiscoveredItem struct {
+	GameID       int64  `json:"gameId"`
+	Slug         string `json:"slug"`
+	Title        string `json:"title"`
+	CategorySlug string `json:"categorySlug"`
+	Action       string `json:"action"` // reactivated_draft | reactivated_published | imported_draft | imported_published
+	MatchedTerm  string `json:"matchedTerm"`
+	Source       string `json:"source"` // archive | gamedistribution
+}
+
+type TrendRunDetails struct {
+	TopSignals     []TrendSignal         `json:"topSignals"`
+	BannerPicks    []TrendBannerPick     `json:"bannerPicks"`
+	Discovered     []TrendDiscoveredItem `json:"discovered"`
+	ProviderErrors map[string]string     `json:"providerErrors,omitempty"`
+}
+
+type TrendRun struct {
+	ID              int64           `json:"id"`
+	TriggerType     string          `json:"triggerType"`
+	Actor           string          `json:"actor"`
+	Status          string          `json:"status"`
+	ProvidersUsed   []string        `json:"providersUsed"`
+	SignalCount     int             `json:"signalCount"`
+	BannerUpdated   int             `json:"bannerUpdated"`
+	DiscoveredCount int             `json:"discoveredCount"`
+	Summary         string          `json:"summary"`
+	Details         TrendRunDetails `json:"details"`
+	StartedAt       time.Time       `json:"startedAt"`
+	FinishedAt      time.Time       `json:"finishedAt"`
+}
+
+type TrendOverview struct {
+	Settings        TrendSettings `json:"settings"`
+	BannerGames     []Game        `json:"bannerGames"`
+	DraftCandidates []Game        `json:"draftCandidates"`
+	RecentRuns      []TrendRun    `json:"recentRuns"`
+	IsRunning       bool          `json:"isRunning"`
+	NextScheduledAt *time.Time    `json:"nextScheduledAt"`
 }

@@ -22,6 +22,9 @@ import type {
   IndexNowPingResult,
   ReportStatus,
   SiteSettings,
+  TrendOverview,
+  TrendRun,
+  TrendSettings,
   UploadBundleResponse,
   UploadCoverResponse,
 } from './types';
@@ -368,6 +371,31 @@ export const api = {
     return request('/api/admin/security-settings', {
       method: 'PUT',
       body: JSON.stringify({ adminPath }),
+    });
+  },
+
+  // Google Trends Banner & Auto-Discovery
+  getAdminTrendsOverview(): Promise<TrendOverview> {
+    return request('/api/admin/trends/overview');
+  },
+
+  updateAdminTrendSettings(payload: TrendSettings): Promise<TrendSettings> {
+    return request('/api/admin/trends/settings', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  runAdminTrendsNow(): Promise<{ run: TrendRun }> {
+    return request('/api/admin/trends/run', {
+      method: 'POST',
+    });
+  },
+
+  updateGameTrendPin(id: number, pinned: boolean): Promise<{ game: Game }> {
+    return request(`/api/admin/games/${id}/trend-pin`, {
+      method: 'PATCH',
+      body: JSON.stringify({ pinned }),
     });
   },
 };
