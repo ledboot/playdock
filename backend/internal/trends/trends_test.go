@@ -71,10 +71,10 @@ func TestGoogleAutocompleteProviderParsing(t *testing.T) {
 		q := r.URL.Query().Get("q")
 		w.Header().Set("Content-Type", "application/json")
 		if strings.Contains(q, "io game") {
-			_, _ = w.Write([]byte(`["io game ",["paper io game","poki io games","minecraft io game","slither io browser game"]]`))
+			_, _ = w.Write([]byte(`["io game ",["paper io game","poki io games","minecraft io game","slither io browser game","play online games for free","chess games for"]]`))
 			return
 		}
-		_, _ = w.Write([]byte(`["free",["free online chess","free online solitaire"]]`))
+		_, _ = w.Write([]byte(`["free",["free online chess","free online solitaire","christmas ideas","2048 nowhere to run"]]`))
 	}))
 	defer srv.Close()
 
@@ -90,8 +90,8 @@ func TestGoogleAutocompleteProviderParsing(t *testing.T) {
 	seen := map[string]bool{}
 	for _, s := range sigs {
 		seen[s.Term] = true
-		if strings.Contains(s.Term, "poki") || strings.Contains(s.Term, "minecraft") {
-			t.Fatalf("expected stop/trademark term filtered out, got %q", s.Term)
+		if strings.Contains(s.Term, "poki") || strings.Contains(s.Term, "minecraft") || s.Term == "for" || strings.Contains(s.Term, "ideas") || strings.Contains(s.Term, "nowhere to run") {
+			t.Fatalf("expected stop/trademark/filler term filtered out, got %q", s.Term)
 		}
 	}
 	if !seen["chess"] || !seen["solitaire"] {

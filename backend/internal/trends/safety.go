@@ -14,7 +14,11 @@ var (
 
 	reFillerTokens = regexp.MustCompile(`(?i)\b(free|online|browser|games|game|html5|webgl|no download|without download|play|unblocked|sites|websites|website|site|for kids|kids|apps|app|best|top|to play|with friends|pc|web|new|google|yahoo|msn)\b`)
 
-	rePortalStopTerms = regexp.MustCompile(`(?i)\b(poki|crazygames|crazy games|kizi|friv|y8|miniclip|coolmath|cool math|kongregate|armor games|itch\.io|newgrounds|hooda math|abcya|addicting games|agame|yiv|lagged|now\.gg|maker|streaming|engine|editor|tutorial|github|reddit|discord|wikipedia|chrome extension|extension|unblocked|66|76|77|911)\b`)
+	reEdgeConnector = regexp.MustCompile(`(?i)^(?:for|to|with|and|or|the|of|in|on|at|by|from|a|an)\b|\b(?:for|to|with|and|or|the|of|in|on|at|by|from|a|an)$`)
+
+	reOnlyStopwords = regexp.MustCompile(`(?i)^(?:for|to|with|and|or|the|of|in|on|at|by|from|a|an)(?:\s+(?:for|to|with|and|or|the|of|in|on|at|by|from|a|an))*$`)
+
+	rePortalStopTerms = regexp.MustCompile(`(?i)\b(poki|crazygames|crazy games|kizi|friv|y8|miniclip|coolmath|cool math|kongregate|armor games|itch\.io|newgrounds|hooda math|abcya|addicting games|agame|yiv|lagged|now\.gg|maker|streaming|engine|editor|tutorial|github|reddit|discord|wikipedia|chrome extension|extension|unblocked|meaning|ideas|ports|nowhere to run|66|76|77|911)\b`)
 )
 
 func IsNonWebPlatformTerm(term string) bool {
@@ -23,7 +27,7 @@ func IsNonWebPlatformTerm(term string) bool {
 
 func IsAdSenseSafeTerm(term string) bool {
 	cleaned := strings.TrimSpace(term)
-	if len(cleaned) < 2 {
+	if len(cleaned) < 2 || reOnlyStopwords.MatchString(cleaned) {
 		return false
 	}
 	if IsNonWebPlatformTerm(cleaned) || rePortalStopTerms.MatchString(cleaned) {
@@ -51,6 +55,14 @@ func IsAdSenseSafeGame(title, slug, description string, tags []string, playURL s
 
 func StripGameQueryFiller(raw string) string {
 	cleaned := reFillerTokens.ReplaceAllString(strings.ToLower(raw), " ")
-	cleaned = strings.Join(strings.Fields(cleaned), " ")
+	for {
+		cleaned = strings.Join(strings.Fields(cleaned), " ")
+		trimmed := reEdgeConnector.ReplaceAllString(cleaned, "")
+		trimmed = strings.Join(strings.Fields(trimmed), " ")
+		if trimmed == cleaned {
+			break
+		}
+		cleaned = trimmed
+	}
 	return strings.TrimSpace(cleaned)
 }
