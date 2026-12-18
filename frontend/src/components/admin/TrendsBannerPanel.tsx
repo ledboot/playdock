@@ -8,6 +8,7 @@ import {
   Clock,
   Database,
   ExternalLink,
+  Eye,
   Globe,
   KeyRound,
   Loader2,
@@ -19,6 +20,7 @@ import {
   Sparkles,
   Trash2,
   TrendingUp,
+  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Game, TrendOverview, TrendSettings } from '@/lib/types';
@@ -55,6 +57,32 @@ function formatDateTime(raw?: string | null): string {
   return d.toLocaleString();
 }
 
+export function resolveGamePreviewUrl(
+  game: Pick<Game, 'sourceType' | 'playUrl' | 'sandboxUrl'>,
+): string {
+  const playUrl = (game.playUrl || '').trim();
+  const sandboxUrl = (game.sandboxUrl || '').trim();
+  if (game.sourceType !== 'hosted' || !playUrl.startsWith('/hosted-games/')) {
+    return sandboxUrl || playUrl;
+  }
+  const candidate = sandboxUrl || playUrl;
+  if (typeof window !== 'undefined' && sandboxUrl) {
+    try {
+      const parsed = new URL(candidate, window.location.origin);
+      const isSandboxLocal =
+        parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
+      const isBrowserLocal =
+        window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+      if (isSandboxLocal && !isBrowserLocal) {
+        return playUrl;
+      }
+    } catch {
+      return playUrl;
+    }
+  }
+  return candidate;
+}
+
 export function TrendsBannerPanel({ onUpdated }: { onUpdated?: () => void }) {
   const { locale } = useI18n();
   const isZh = locale === 'zh';
@@ -69,6 +97,7 @@ export function TrendsBannerPanel({ onUpdated }: { onUpdated?: () => void }) {
   const [saving, setSaving] = useState(false);
   const [running, setRunning] = useState(false);
   const [busyGameId, setBusyGameId] = useState<number | null>(null);
+  const [previewGame, setPreviewGame] = useState<Game | null>(null);
 
   const loadOverview = useCallback(async () => {
     setLoading(true);
@@ -89,6 +118,17 @@ export function TrendsBannerPanel({ onUpdated }: { onUpdated?: () => void }) {
   useEffect(() => {
     loadOverview();
   }, [loadOverview]);
+
+  useEffect(() => {
+    if (!previewGame) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setPreviewGame(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [previewGame]);
 
   async function handleSaveSettings(e: React.FormEvent) {
     e.preventDefault();
@@ -200,6 +240,7 @@ export function TrendsBannerPanel({ onUpdated }: { onUpdated?: () => void }) {
             ? `已归档忽略：${game.title}`
             : `Archived ${game.titleEn || game.title}`,
       );
+      setPreviewGame((current) => (current?.id === game.id ? null : current));
       await loadOverview();
       onUpdated?.();
     } catch (err) {
@@ -455,17 +496,16 @@ export function TrendsBannerPanel({ onUpdated }: { onUpdated?: () => void }) {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
                         <span className="truncate font-display text-sm font-bold text-foreground">
-                          {g.titleEn || g.title}
+                          {isZh ? g.title || g.titleEn : g.titleEn || g.title}
                         </span>
-                        <a
-                          href={`/games/${encodeURIComponent(g.slug)}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-semibold text-primary hover:underline"
+                        <button
+                          type="button"
+                          onClick={() => setPreviewGame(g)}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary transition-colors hover:bg-primary/20"
                         >
+                          <Eye className="h-3 w-3" />
                           <span>{isZh ? '预览' : 'Preview'}</span>
-                          <ExternalLink className="h-3 w-3" />
-                        </a>
+                        </button>
                       </div>
                       <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
                         {g.trendReason}
@@ -947,6 +987,163 @@ export function TrendsBannerPanel({ onUpdated }: { onUpdated?: () => void }) {
           )}
         </section>
       </div>
+
+      {/* Draft Game Inline Playtest Preview Modal */}
+      {previewGame &&
+        (() => {
+          const previewUrl = resolveGamePreviewUrl(previewGame);
+          const previewTitle = isZh
+            ? previewGame.title || previewGame.titleEn
+            : previewGame.titleEn || previewGame.title;
+          const previewDescription = isZh
+            ? previewGame.description || previewGame.descriptionEn
+            : previewGame.descriptionEn || previewGame.description;
+          const previewTags = isZh
+            ? previewGame.tags?.length
+              ? previewGame.tags
+              : previewGame.tagsEn
+            : previewGame.tagsEn?.length
+              ? previewGame.tagsEn
+              : previewGame.tags;
+
+          return (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={previewTitle}
+              onClick={() => setPreviewGame(null)}
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
+              >
+                <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <img
+                      src={previewGame.coverUrl}
+                      alt={previewTitle}
+                      width={56}
+                      height={32}
+                      className="h-9 w-14 shrink-0 rounded-lg object-cover ring-1 ring-border"
+                    />
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <h4 className="truncate font-display text-base font-extrabold text-foreground">
+                          {previewTitle}
+                        </h4>
+                        <span className="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-amber-600 dark:text-amber-300">
+                          {previewGame.status || 'draft'}
+                        </span>
+                        {previewGame.categorySlug && (
+                          <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-semibold text-foreground">
+                            {previewGame.categorySlug}
+                          </span>
+                        )}
+                        <span className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[10px] font-bold text-foreground tabular-nums">
+                          Score {(previewGame.externalTrendScore ?? 0).toFixed(1)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewGame(null)}
+                    aria-label={isZh ? '关闭预览' : 'Close preview'}
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground hover:border-primary hover:text-foreground"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
+                  <div className="aspect-video w-full overflow-hidden rounded-xl border border-border bg-[#0B101D]">
+                    {previewUrl ? (
+                      <iframe
+                        key={previewGame.id}
+                        src={previewUrl}
+                        title={previewTitle}
+                        className="h-full w-full border-0"
+                        sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-forms"
+                      />
+                    ) : (
+                      <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
+                        {isZh ? '暂无可试玩源地址' : 'No playable source URL available'}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-2 rounded-xl border border-border bg-background/70 p-3.5 text-xs">
+                    {previewGame.trendReason && (
+                      <p className="font-semibold text-primary">
+                        {isZh ? '趋势来源：' : 'Trend signal: '}
+                        <span className="font-normal text-foreground">
+                          {previewGame.trendReason}
+                        </span>
+                      </p>
+                    )}
+                    {previewDescription && (
+                      <p className="leading-relaxed text-muted-foreground">{previewDescription}</p>
+                    )}
+                    {previewTags && previewTags.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {previewTags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="rounded border border-border bg-card px-2 py-0.5 font-mono text-[10px] text-muted-foreground"
+                          >
+                            #{tag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {previewUrl && (
+                      <p className="break-all font-mono text-[10px] text-muted-foreground">
+                        Source: {previewUrl}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-background/60 px-5 py-3.5">
+                  {previewUrl ? (
+                    <a
+                      href={previewUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-muted-foreground hover:border-primary hover:text-primary"
+                    >
+                      <span>{isZh ? '新标签打开源地址' : 'Open Source URL'}</span>
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  ) : (
+                    <span />
+                  )}
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={busyGameId === previewGame.id}
+                      onClick={() => handleDraftDecision(previewGame, 'archived')}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-muted-foreground hover:border-destructive hover:text-destructive disabled:opacity-50"
+                    >
+                      <Archive className="h-3.5 w-3.5" />
+                      <span>{isZh ? '忽略' : 'Archive'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyGameId === previewGame.id}
+                      onClick={() => handleDraftDecision(previewGame, 'published')}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 text-xs font-bold text-white hover:bg-emerald-500 disabled:opacity-50"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <span>{isZh ? '通过上架' : 'Publish'}</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
     </div>
   );
 }

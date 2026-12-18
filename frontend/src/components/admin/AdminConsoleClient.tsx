@@ -63,7 +63,7 @@ import { AuditLogList } from '@/components/admin/AuditLogList';
 import { GameDistributionPanel } from '@/components/admin/GameDistributionPanel';
 import { GrowthMonetizationPanel } from '@/components/admin/GrowthMonetizationPanel';
 import { SecuritySettingsPanel } from '@/components/admin/SecuritySettingsPanel';
-import { TrendsBannerPanel } from '@/components/admin/TrendsBannerPanel';
+import { TrendsBannerPanel, resolveGamePreviewUrl } from '@/components/admin/TrendsBannerPanel';
 
 type AdminTab =
   | 'games'
@@ -127,6 +127,58 @@ function ProviderTag({ provider }: { provider: Game['provider'] }) {
     <span className="inline-flex items-center rounded border border-primary/35 bg-primary/12 px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wide text-primary">
       HOSTED
     </span>
+  );
+}
+
+function GamePreviewLink({
+  game,
+  title,
+  isZh,
+  className,
+  iconClassName,
+}: {
+  game: Game;
+  title: string;
+  isZh: boolean;
+  className: string;
+  iconClassName: string;
+}) {
+  if (game.status === 'published') {
+    return (
+      <Link
+        href={`/games/${game.slug}`}
+        target="_blank"
+        aria-label={`Preview ${title}`}
+        title={isZh ? '打开公开详情页' : 'Open public game page'}
+        className={className}
+      >
+        <ExternalLink className={iconClassName} aria-hidden="true" />
+      </Link>
+    );
+  }
+  const directUrl = resolveGamePreviewUrl(game);
+  if (!directUrl) {
+    return (
+      <span
+        aria-disabled="true"
+        title={isZh ? '暂无可预览地址' : 'No preview URL available'}
+        className={`${className} cursor-not-allowed opacity-40`}
+      >
+        <ExternalLink className={iconClassName} aria-hidden="true" />
+      </span>
+    );
+  }
+  return (
+    <a
+      href={directUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`Preview ${title}`}
+      title={isZh ? '未上架：直接打开源地址试玩预览' : 'Unpublished: open direct playable source'}
+      className={className}
+    >
+      <ExternalLink className={iconClassName} aria-hidden="true" />
+    </a>
   );
 }
 
@@ -1771,14 +1823,13 @@ export function AdminConsoleClient({ adminSlug }: { adminSlug: string }) {
                                       <Activity className="h-3.5 w-3.5" aria-hidden="true" />
                                     )}
                                   </button>
-                                  <Link
-                                    href={`/games/${game.slug}`}
-                                    target="_blank"
-                                    aria-label={`Preview ${loc.title}`}
+                                  <GamePreviewLink
+                                    game={game}
+                                    title={loc.title}
+                                    isZh={isZh}
                                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground hover:border-primary hover:text-primary"
-                                  >
-                                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                                  </Link>
+                                    iconClassName="h-3.5 w-3.5"
+                                  />
                                   <button
                                     type="button"
                                     onClick={() => {
@@ -1968,14 +2019,13 @@ export function AdminConsoleClient({ adminSlug }: { adminSlug: string }) {
                                   )}
                                 </button>
 
-                                <Link
-                                  href={`/games/${game.slug}`}
-                                  target="_blank"
-                                  aria-label={`Preview ${loc.title}`}
+                                <GamePreviewLink
+                                  game={game}
+                                  title={loc.title}
+                                  isZh={isZh}
                                   className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground"
-                                >
-                                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                                </Link>
+                                  iconClassName="h-4 w-4"
+                                />
 
                                 <button
                                   type="button"
@@ -2209,14 +2259,13 @@ export function AdminConsoleClient({ adminSlug }: { adminSlug: string }) {
                                       </button>
                                     )}
 
-                                    <Link
-                                      href={`/games/${game.slug}`}
-                                      target="_blank"
-                                      aria-label={`Preview ${loc.title}`}
+                                    <GamePreviewLink
+                                      game={game}
+                                      title={loc.title}
+                                      isZh={isZh}
                                       className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground hover:border-primary hover:text-primary"
-                                    >
-                                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                                    </Link>
+                                      iconClassName="h-3.5 w-3.5"
+                                    />
 
                                     <button
                                       type="button"
